@@ -1208,3 +1208,6 @@ a,button{-webkit-tap-highlight-color:transparent}
 .header-track:hover { color:var(--accent); }
 .header-track:focus-visible { outline:2px solid var(--accent); outline-offset:5px; }
 @media(max-width:380px) { .header-actions { gap:.75rem; } }
+
+/* The homepage header leaves the viewport with the page content. */
+.home-page .site-header { position:absolute; }
