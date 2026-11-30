@@ -17,7 +17,8 @@ export function validateCredit(model){
   if(c.termsNotes!==undefined&&typeof c.termsNotes!=='string')throw Error('Invalid credit notes.');
   if(c.minimumAsOf)date(c.minimumAsOf);
   if(c.promoScope&&!['balance_transfer','purchases','all'].includes(c.promoScope))throw Error('Invalid promotion scope.');
-  if(c.mode&&!['fixed','full'].includes(c.mode))throw Error('Invalid payment plan.');
+  if(c.mode&&!['fixed','full','percent'].includes(c.mode))throw Error('Invalid payment plan.');
+  if(c.mode==='percent'&&a.type!=='card')throw Error('Percentage minimum estimates need a credit card.');
   if(c.purchaseGrace!==undefined&&typeof c.purchaseGrace!=='boolean')throw Error('Invalid purchase grace-period setting.');
   if(c.dueDay!==null&&c.dueDay!==undefined&&(!Number.isInteger(c.dueDay)||c.dueDay<1||c.dueDay>31))throw Error('Due day must be 1–31.');
   if(c.warnDays!==undefined&&(!Number.isInteger(c.warnDays)||c.warnDays<0||c.warnDays>730))throw Error('Invalid promotion warning window.');
@@ -54,10 +55,14 @@ export function accrueCredit(account,state,day,total){
  state.accrued+=(promo*(rates.promo??0)+purchase*(rates.purchase??0))/100/365;
  return missing;
 }
+// User planning rule: 1% of debt, rounded down to a whole dollar.
+// This is an estimate, not an issuer's statement-minimum calculation.
+export const percentageMinimum=total=>Math.floor(Math.max(0,total)/10000)*100;
 export function installPaymentPlan(model,id,{mode='fixed',amount=0,day,from,monthly={},asOf}){
  const next=structuredClone(model),a=next.accounts.find(a=>a.id===id&&a.type!=='cash');if(!a)throw Error('Choose a credit account.');
  date(asOf);if(asOf<next.start)throw Error('Payment plan begins before tracking.');
- if(!validMoney(amount)||!Number.isInteger(day)||day<1||day>31||!['fixed','full'].includes(mode))throw Error('Set a valid payment, due day and payment mode.');
+ if(!validMoney(amount)||!Number.isInteger(day)||day<1||day>31||!['fixed','full','percent'].includes(mode))throw Error('Set a valid payment, due day and payment mode.');
+ if(mode==='percent'&&a.type!=='card')throw Error('Percentage minimum estimates need a credit card.');
  if(!next.accounts.some(a=>a.id===from&&a.type==='cash'))throw Error('Choose a cash account for payments.');
  const linked=next.schedules.filter(s=>s.to===id&&s.enabled!==false&&!s.stoppedFrom);
  let s=next.schedules.find(s=>s.id===a.credit?.scheduleId)||next.schedules.find(s=>s.id===a.credit?.referenceScheduleId);

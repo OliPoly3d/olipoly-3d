@@ -1,6 +1,6 @@
 import {forecast, occurrences, balances,validate,addDays,forecastEnd,principalSnapshots} from './money-engine.mjs';
 import {budgetMonth, monthBounds, shiftMonth, validateBudgets,weeklyDates,budgetTiming} from './money-budget.mjs';
-import {creditState,creditActivity,creditRates,reducePromo,accrueCredit} from './money-credit.mjs';
+import {creditState,creditActivity,creditRates,reducePromo,accrueCredit,percentageMinimum} from './money-credit.mjs';
 import {incomingOwner} from './money-income.mjs';
 
 const forecastCache=new Map();
@@ -54,9 +54,10 @@ export function planningForecast(model, end) {
       const total=Math.max(0,-d.closing[a.id]-adjustments[a.id]);
       const source=model.schedules.find(s=>s.id===c.scheduleId),amountOverride=source.overrides?.[t.nominalDate]?.amount!==undefined;
       const paid=model.transactions.filter(x=>x.kind==='transfer'&&x.date.slice(0,7)===t.date.slice(0,7)&&x.date<=t.date).reduce((n,x)=>n+x.entries.filter(e=>e.account===a.id&&e.amount>0).reduce((sum,e)=>sum+e.amount,0),0);
-      const target=final&&!amountOverride?total:t.date<(c.paymentStart||model.start)?Math.abs(t.entries[0].amount):c.mode==='full'&&!amountOverride?total:c.mode==='fixed'&&c.paymentAmount===0&&!amountOverride?0:Math.abs(t.entries[0].amount);
+      const percent=c.mode==='percent'&&!amountOverride&&t.date>=(c.paymentStart||model.start);
+      const target=final&&!amountOverride?total:percent?percentageMinimum(total+paid):t.date<(c.paymentStart||model.start)?Math.abs(t.entries[0].amount):c.mode==='full'&&!amountOverride?total:c.mode==='fixed'&&c.paymentAmount===0&&!amountOverride?0:Math.abs(t.entries[0].amount);
       const wanted=final&&!amountOverride||c.mode==='full'&&!amountOverride?target:Math.max(0,target-paid),amount=Math.min(wanted,total);
-      if(c.minimum!=null&&total>0&&wanted<Math.min(Math.max(0,c.minimum-paid),total))creditWarnings.add(a.name+': planned payment below latest entered statement minimum');
+      if(!percent&&c.minimum!=null&&total>0&&wanted<Math.min(Math.max(0,c.minimum-paid),total))creditWarnings.add(a.name+': planned payment below latest entered statement minimum');
       const payment={...t,creditPayment:true,estimated:true,entries:[{account:t.entries[0].account,amount:-amount},{account:a.id,amount}]};
       if(states[a.id]){states[a.id].promo=reducePromo(states[a.id].promo,total,amount,creditRates(c,d.date));states[a.id].total=Math.max(0,total-amount);}
       post(payment);

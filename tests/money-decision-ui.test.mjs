@@ -1205,6 +1205,36 @@ test('Month bills can open the recurring bill editor or preview a new monthly ca
  }finally{p.close();}
 });
 
+test('percentage payment sandbox previews and saves a rule with a confirmed next-month override',{skip},async()=>{
+ const p=await page();
+ try{
+  const {$,change,submit}=p;
+  change($('creditSelect'),'card');
+  const f=$('scenarioForm');
+  change(f.elements.mode,'percent');
+  assert.equal(f.elements.amount.disabled,true);
+  assert.equal($('fixedPaymentLabel').hidden,true);
+  assert.equal($('percentagePaymentNote').hidden,false);
+  f.elements.balance.value='12523.71';f.elements.day.value='9';f.elements.end.value='2026-12';
+  change(f.elements.from,'cash');
+  p.dom.window.document.querySelector('[data-payment-month="2026-11"]').value='124.00';
+  await submit('scenarioForm');
+  assert.equal($('scenarioApply').disabled,false);
+  $('scenarioApply').click();
+  assert.equal(p.revision,0);
+  $('savePlan').click();await tick();
+  assert.equal(p.revision,1);
+  const card=p.model.accounts.find(a=>a.id==='card'),s=p.model.schedules.find(s=>s.id===card.credit.scheduleId);
+  assert.equal(card.credit.mode,'percent');
+  assert.equal(s.overrides['2026-11-09'].amount,-12400);
+  assert.deepEqual(p.model.transactions,[]);
+  assert.equal(card.opening,-10000);
+  change($('creditSelect'),'card');change(f.elements.mode,'fixed');
+  assert.equal(f.elements.amount.disabled,false);
+  assert.equal($('percentagePaymentNote').hidden,true);
+ }finally{p.close();}
+});
+
 test('Card payment keeps bank and card choices separate when paying two recorded balances',{skip},async()=>{
  const m=fixture();
  m.accounts.find(a=>a.id==='cash').opening=773266;
