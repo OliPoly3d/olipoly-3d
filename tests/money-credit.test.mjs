@@ -30,6 +30,40 @@ test('monthly overrides, skipped occurrences, pause and a below-minimum warning 
  p.schedules[0].skipped=['2026-10-15'];assert.equal(planningForecast(p,'2026-11-30').days.at(-1).closing.cash,100000);
  p.schedules[0].enabled=false;assert.equal(planningForecast(p,'2026-12-31').days.at(-1).closing.cash,100000);
 });
+test('percentage minimum estimates decline with debt while a confirmed first payment overrides the estimate',()=>{
+ const source=plan();source.start='2026-11-30';source.accounts[1].opening=-1252371;source.accounts[1].credit.minimum=12400;
+ const p=installPaymentPlan(source,'card',{mode:'percent',day:9,from:'cash',asOf:'2026-12-01',monthly:{'2026-12':12400}});
+ const result=planningForecast(p,'2027-02-28'),payments=result.planned.filter(t=>t.creditPayment);
+ assert.deepEqual(payments.map(t=>[t.date,t.entries[1].amount]),[['2026-12-09',12400],['2027-01-09',12300],['2027-02-09',12200]]);
+ assert.equal(result.days.at(-1).closing.cash,63100);
+ assert.equal(result.days.at(-1).closing.card,-1215471);
+ assert.equal(result.creditWarnings.length,0);
+ assert.equal(expectedRows(p,'2027-01','household','bills')[0].entries[0].amount,-12300);
+ assert.equal(source.schedules.length,0);
+ assert.deepEqual(p.transactions,source.transactions);
+});
+test('percentage plans count early payments once, respect zero overrides and pause, and reflect new debt',()=>{
+ const source=plan();source.accounts[1].opening=-1223754;
+ const p=installPaymentPlan(source,'card',{mode:'percent',day:14,from:'cash',asOf:source.start,monthly:{'2026-11':0}});
+ p.transactions=[{id:'early',description:'Card payment',date:'2026-10-02',kind:'transfer',status:'cleared',entries:[{account:'cash',amount:-5000},{account:'card',amount:5000}]},{id:'buy',description:'Purchase',date:'2026-10-03',kind:'expense',category:'Other',status:'cleared',entries:[{account:'card',amount:-10000}]}];
+ let r=planningForecast(p,'2026-11-30');
+ assert.deepEqual(r.planned.filter(t=>t.creditPayment).map(t=>t.entries[1].amount),[7300,0]);
+ assert.equal(r.days.at(-1).closing.cash,87700);
+ p.schedules[0].enabled=false;assert.equal(planningForecast(p,'2026-11-30').planned.filter(t=>t.creditPayment).length,0);
+});
+test('percentage plans round down dollars at boundaries, leave earlier schedules intact, and reject loans',()=>{
+ let p=plan();p.accounts[1].opening=-9999;
+ p=installPaymentPlan(p,'card',{mode:'percent',day:15,from:'cash',asOf:p.start});
+ assert.equal(planningForecast(p,'2026-10-31').planned.find(t=>t.creditPayment).entries[1].amount,0);
+ p.accounts[1].opening=-10000;
+ assert.equal(planningForecast(p,'2026-10-31').planned.find(t=>t.creditPayment).entries[1].amount,100);
+ p.accounts[1].opening=0;assert.equal(planningForecast(p,'2026-10-31').planned.find(t=>t.creditPayment).entries[1].amount,0);
+ let dated=installPaymentPlan(plan(),'card',{amount:20000,day:15,from:'cash',asOf:'2026-10-01'});
+ dated=installPaymentPlan(dated,'card',{mode:'percent',day:15,from:'cash',asOf:'2026-11-01'});
+ assert.deepEqual(planningForecast(dated,'2026-11-30').planned.filter(t=>t.creditPayment).map(t=>t.entries[1].amount),[20000,800]);
+ p.accounts[1].type='loan';assert.throws(()=>validateCredit(p),/credit card/);
+ assert.throws(()=>installPaymentPlan(p,'card',{mode:'percent',day:15,from:'cash',asOf:p.start}),/credit card/);
+});
 test('actual card purchases retain category spend and consume their budget once after applying a payment plan',()=>{
  let p=plan();p.accounts[1].opening=0;p.budgets=[{id:'food',name:'Food',entity:'household',account:'cash',monthly:{'2026-10':20000}}];p.transactions=[{id:'buy',description:'Food',date:'2026-10-10',kind:'expense',category:'Food',status:'pending',entries:[{account:'card',amount:-5000}]}];p=installPaymentPlan(p,'card',{mode:'full',amount:0,day:15,from:'cash',asOf:p.start});const r=planningForecast(p,'2026-10-31');assert.equal(r.days.at(-1).closing.cash,80000);assert.equal(r.days.at(-1).closing.card,0);assert.equal(budgetMonth(p,'2026-10','household','2026-10-31').totals.spent,5000);
 });
