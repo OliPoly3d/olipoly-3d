@@ -29,6 +29,14 @@
       const detail=document.createElement('p');detail.textContent='Your details are saved. OliPoly will review the request and follow up by email.';
       const link=document.createElement('a');link.href=form.dataset.newRequestUrl || 'start-project.html';link.textContent='Start another request';
       output.replaceChildren(heading,detail,link);
+      document.querySelectorAll('a[href="#website-request"]').forEach(button=>{
+        button.href=link.href;
+        button.textContent='Start another request';
+      });
+      const tracking=document.createElement('a');
+      tracking.href=`https://olipoly3d.com/track.html?order=${encodeURIComponent(result.reference)}`;
+      tracking.textContent='Track your request';
+      const trackingLine=document.createElement('p');trackingLine.append(tracking);output.append(trackingLine);
       sessionStorage.removeItem(key);
     } catch(error) {
       output.textContent=error.canEdit ? `${error.message} Correct the form and submit again.` : `${error.message} Your original details and files are preserved in this tab. Retry this request using the same details. Email OliPoly if you need to change an interrupted request.`;
