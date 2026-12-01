@@ -47,6 +47,15 @@
     if(!Array.isArray(body)||!body.length) throw new Error('We could not find an active customer payment record for this order.');
     return body[0];
   }).then(order=>{
+    if(['cancelled','archived'].includes(order.status)) {
+      paymentLanding.hidden=true;
+      document.getElementById('orderPayTitle').textContent=order.order_number || orderNumber;
+      document.getElementById('orderPayStatus').textContent=order.status==='cancelled'?'Project cancelled':'Project archived';
+      for(const id of ['orderTotalDisplay','orderDepositDisplay','orderBalanceDisplay']) document.getElementById(id).textContent='—';
+      document.getElementById('orderPayGuidance').textContent='Online payment is paused for this project. Contact OliPoly to discuss any invoice, balance or refund.';
+      paymentNoteHint.hidden=true;
+      return;
+    }
     const status=order.payment_status||'unpaid';
     const total=Number(order.order_total)||0;
     const deposit=Number(order.deposit_amount)||0;

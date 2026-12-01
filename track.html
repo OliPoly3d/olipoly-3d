@@ -219,6 +219,8 @@ if(venmo && canShowPaymentButtons){
     }
 
     const requestStatuses = {
+      cancelled:{title:'Project cancelled',helper:'This project has been cancelled.',next:'Contact OliPoly if you would like to discuss this project. Payments or refunds are handled separately.'},
+      archived:{title:'Project archived',helper:'This project is inactive and retained in history.',next:'Contact OliPoly if you would like to resume the discussion. A new quote may be required.'},
       request_received:{title:'Request received',helper:'Your request is saved and awaiting OliPoly review.',next:'OliPoly will review your idea and follow up by email.'},
       quote_in_preparation:{title:'Quote in preparation',helper:'OliPoly is preparing your quote.',next:'We will contact you with your quote or any questions.'},
       quote_awaiting_approval:{title:'Quote awaiting approval',helper:'Your quote has been shared for your review.',next:'Review your quote and reply to OliPoly with approval, questions, or your purchase order.'}
@@ -227,11 +229,11 @@ if(venmo && canShowPaymentButtons){
       const stage=requestStatuses[o.status];
       els.resultCard.classList.remove('hidden','is-complete');
       els.viewOrderNumber.textContent=o.order_number;
-      els.viewProject.textContent='Your project request';
+      els.viewProject.textContent=['cancelled','archived'].includes(o.status)?'Your project history':'Your project request';
       els.viewStatus.textContent=stage.title;
       els.viewStatusHeadline.textContent=stage.title;
       els.viewStatusHelper.textContent=stage.helper;
-      els.viewMilestone.textContent=o.status==='quote_awaiting_approval'?'Customer review':'Quote preparation';
+      els.viewMilestone.textContent=['cancelled','archived'].includes(o.status)?'Contact OliPoly':o.status==='quote_awaiting_approval'?'Customer review':'Quote preparation';
       els.viewLastChecked.textContent=formatLastChecked();
       els.viewAutoNext.textContent=stage.next;
       els.viewPublicStatus.textContent=stage.helper;
