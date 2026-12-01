@@ -47,3 +47,14 @@ test('lookup failure, missing records and zero balances never reveal generic pay
   assert.equal(page.node('.payment-landing').hidden,true);
  }
 });
+
+test('cancelled and archived projects pause payments without displaying a false zero balance',async()=>{
+ for(const status of ['cancelled','archived']){
+  const page=setup('?order=OP-999982',[{order_number:'OP-999982',status,order_total:null,balance_amount:null,payment_link_stripe:'https://example.com/stale-checkout'}]);await settle();
+  assert.equal(page.node('.payment-landing').hidden,true);
+  assert.equal(page.node('orderBalanceDisplay').textContent,'—');
+  assert.match(page.node('orderPayStatus').textContent,/Project cancelled|Project archived/);
+  assert.match(page.node('orderPayGuidance').textContent,/paused/);
+  assert.equal(page.node('a.cardpay').href,undefined);
+ }
+});
