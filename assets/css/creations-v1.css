@@ -5,10 +5,14 @@
 .creations-hero { position: relative; background: #1b1715; }
 .creations-hero img { display:block; width:100%; height:auto; }
 .creations-hero__cta {
-  display: inline-flex; align-items:center; gap:.75rem; margin: 1.25rem var(--page-pad) 1.75rem;
-  padding: .95rem 1.15rem; border-radius: .2rem; background: var(--accent); color:white;
-  font-size:.78rem; font-weight:700; letter-spacing:.06em; text-decoration:none; text-transform:uppercase;
+  position:absolute; left:5.45%; top:49.7%; margin:0;
+  display:inline-flex; align-items:center; justify-content:center;
+  min-height:44px; max-width:32%; padding:.85rem 1.05rem;
+  border-radius:999px; background:rgba(25,23,26,.95); color:white;
+  font-size:clamp(.75rem,1.1vw,1rem); font-weight:700; line-height:1.2;
+  text-decoration:none; white-space:nowrap;
 }
+.creations-hero__cta:focus-visible { outline:3px solid white; outline-offset:4px; }
 
 .creation-intro, .creation-process, .started, .before-start { max-width:1440px; margin:0 auto; padding:clamp(5rem,9vw,8rem) var(--page-pad); }
 .creation-intro__heading, .creation-process__intro, .started__intro, .before-start__intro { max-width:58rem; margin-bottom:clamp(3rem,6vw,5rem); }
@@ -68,7 +72,6 @@
 .creation-cta__inner > p:not(.section-kicker) { max-width:39rem; margin:1.35rem 0 2rem; color:rgba(255,255,255,.68); line-height:1.7; }
 
 @media (min-width:800px) {
-  .creations-hero__cta { position:absolute; left:5.1%; top:51%; margin:0; opacity:0; width:17%; height:8%; }
   .input-grid { grid-template-columns:repeat(4,1fr); }
   .input-card { padding:2rem 1.5rem 2rem 0; border-right:1px solid var(--line); }
   .input-card + .input-card { padding-left:1.5rem; }
@@ -95,12 +98,11 @@
 
 @media (max-width:799px) {
   .creations-hero { padding-bottom:.25rem; }
-  .creations-hero__cta { display:flex; justify-content:center; }
   .creation-story--offset, .creation-story--offset-small { margin-top:0; }
 }
 
 /* MILESTONE CLARITY REDUCTION PASS */
-.creation-intro--clarity,.started--clarity{padding-top:clamp(4rem,7vw,6rem);padding-bottom:clamp(4rem,7vw,6rem)}.creation-intro--clarity .creation-intro__heading,.started--clarity .started__intro{margin-bottom:clamp(2rem,4vw,3.5rem)}.creation-intro--clarity h2,.started--clarity h2{font-size:clamp(2.7rem,5.5vw,5rem)}.input-grid--compact .input-card{padding-block:1.25rem}.input-grid--compact .input-card h3{font-size:clamp(1.5rem,2.4vw,2.2rem);margin:.45rem 0}.creation-intro__action{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1.25rem;margin-top:1.75rem}.creation-intro__action p{max-width:38rem;margin:0;color:var(--muted);line-height:1.6}.story-grid--three{gap:clamp(3rem,5vw,5rem)}.story-grid--three .creation-story{margin-top:0!important}.story-grid--three .creation-story--lead{grid-column:1/-1}.story-grid--three .creation-story:not(.creation-story--lead)>figure{aspect-ratio:4/3}.creation-story__single-cap{background:#e9e3da}.creation-story__single-cap img{width:100%;height:100%;object-fit:cover;object-position:center}.story-grid--three .creation-story__copy h3{font-size:clamp(2rem,3.5vw,3.4rem)}.creation-cta--compact{padding-block:clamp(4rem,7vw,6rem)}.creation-cta--compact .creation-cta__inner>p:not(.section-kicker){display:none}@media(min-width:800px){.story-grid--three{grid-template-columns:repeat(2,minmax(0,1fr))}.story-grid--three .creation-story--lead{grid-template-columns:minmax(0,1.25fr) minmax(18rem,.75fr)}.story-grid--three .creation-story--lead>figure{aspect-ratio:16/10}}@media(max-width:799px){.creations-hero__cta{margin-top:1rem}.story-grid--three .creation-story>figure{aspect-ratio:auto}.creation-story__single-cap img{height:auto}}
+.creation-intro--clarity,.started--clarity{padding-top:clamp(4rem,7vw,6rem);padding-bottom:clamp(4rem,7vw,6rem)}.creation-intro--clarity .creation-intro__heading,.started--clarity .started__intro{margin-bottom:clamp(2rem,4vw,3.5rem)}.creation-intro--clarity h2,.started--clarity h2{font-size:clamp(2.7rem,5.5vw,5rem)}.input-grid--compact .input-card{padding-block:1.25rem}.input-grid--compact .input-card h3{font-size:clamp(1.5rem,2.4vw,2.2rem);margin:.45rem 0}.creation-intro__action{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1.25rem;margin-top:1.75rem}.creation-intro__action p{max-width:38rem;margin:0;color:var(--muted);line-height:1.6}.story-grid--three{gap:clamp(3rem,5vw,5rem)}.story-grid--three .creation-story{margin-top:0!important}.story-grid--three .creation-story--lead{grid-column:1/-1}.story-grid--three .creation-story:not(.creation-story--lead)>figure{aspect-ratio:4/3}.creation-story__single-cap{background:#e9e3da}.creation-story__single-cap img{width:100%;height:100%;object-fit:cover;object-position:center}.story-grid--three .creation-story__copy h3{font-size:clamp(2rem,3.5vw,3.4rem)}.creation-cta--compact{padding-block:clamp(4rem,7vw,6rem)}.creation-cta--compact .creation-cta__inner>p:not(.section-kicker){display:none}@media(min-width:800px){.story-grid--three{grid-template-columns:repeat(2,minmax(0,1fr))}.story-grid--three .creation-story--lead{grid-template-columns:minmax(0,1.25fr) minmax(18rem,.75fr)}.story-grid--three .creation-story--lead>figure{aspect-ratio:16/10}}@media(max-width:799px){.story-grid--three .creation-story>figure{aspect-ratio:auto}.creation-story__single-cap img{height:auto}}
 
 /* MILESTONE 2 — CREATIONS VOICE & CTA HIERARCHY */
 .creation-intro--clarity,.started--clarity{padding-block:clamp(3.75rem,6vw,5.5rem)}
@@ -109,8 +111,8 @@
 .creation-intro__action{margin-top:1.4rem;padding-top:1.4rem;border-top:1px solid var(--line)}
 .started--clarity h2{max-width:13ch}
 .creation-cta--compact{padding-block:clamp(3.75rem,6vw,5.5rem)}
-@media(min-width:800px){.creations-hero__cta{opacity:1;left:5.2%;top:66%;width:auto;height:auto;background:rgba(25,23,26,.9);padding:.85rem 1.05rem;border-radius:999px;text-transform:none;letter-spacing:0}.story-grid--three{gap:clamp(2.5rem,4vw,4rem)} }
-@media(max-width:799px){.creations-hero__cta{margin:1rem var(--page-pad) 1.25rem;border-radius:999px;text-transform:none;letter-spacing:0}.creation-intro__action .primary-action{display:none}}
+@media(min-width:800px){.story-grid--three{gap:clamp(2.5rem,4vw,4rem)} }
+@media(max-width:799px){.creation-intro__action .primary-action{display:none}}
 
 
 /* MILESTONE 3 — CREATIONS IMAGE INTEGRITY */
@@ -205,3 +207,5 @@
   .creation-cta--compact .primary-action{width:100%;max-width:20rem;justify-content:space-between;padding-inline:1.15rem}
   .creation-crosslink{padding-block:3.25rem}
 }
+
+@media(max-width:799px){.creations-hero__cta{position:static;max-width:none;margin:1rem var(--page-pad) 1.25rem;white-space:normal;}}
