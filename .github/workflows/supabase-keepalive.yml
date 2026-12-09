@@ -8,6 +8,42 @@ on:
   workflow_dispatch:
 
 jobs:
+  erp-test-health-check:
+    name: ERP Test database keep-alive
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+
+    steps:
+      - name: Check ERP Test public database lookups
+        env:
+          ERP_TEST_SUPABASE_URL: https://llscjdyiiatmuqhilube.supabase.co
+          # This is the public publishable key already used by track.html/pay.html.
+          ERP_TEST_PUBLISHABLE_KEY: sb_publishable_BD4Fm8NwC9k9-IibIpHPqQ_iiBQ1gti
+        run: |
+          set -euo pipefail
+
+          echo "Checking ERP Test database llscjdyiiatmuqhilube..."
+          response_file="$(mktemp)"
+          trap 'rm -f "$response_file"' EXIT
+
+          # Both public RPCs query the database. This unused reference avoids
+          # logging customer details or depending on a particular saved order.
+          for rpc in public_project_tracking_lookup public_order_tracking_lookup; do
+            curl --fail-with-body --silent --show-error \
+              --retry 2 --connect-timeout 10 --max-time 30 \
+              --request POST "${ERP_TEST_SUPABASE_URL}/rest/v1/rpc/${rpc}" \
+              -H "apikey: ${ERP_TEST_PUBLISHABLE_KEY}" \
+              -H "Content-Type: application/json" \
+              -H "Accept: application/json" \
+              --data '{"tracking_identifier":"OP-0000000"}' \
+              --output "$response_file"
+            jq -e 'type == "array"' "$response_file" >/dev/null
+            echo "OK: ERP Test ${rpc} database lookup"
+          done
+
+          echo "ERP Test database keep-alive completed successfully."
+
   health-check:
     runs-on: ubuntu-latest
     timeout-minutes: 5
