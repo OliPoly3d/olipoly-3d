@@ -726,8 +726,8 @@ export function setupDaily({
     $('dailyMetrics').replaceChildren(
       metric(
         'Left in this month’s spending plan',
-        summary.everyday.missing ? 'Incomplete' : money(summary.everyday.remaining),
-        'This must cover the rest of the month. YOY / event earmarks: ' +
+        summary.all.missing ? 'Incomplete' : money(summary.all.remaining),
+        'Includes everyday categories, YOY and one-time budgets. Earmarks included: ' +
           (summary.earmarked.missing ? 'Incomplete' : money(summary.earmarked.remaining)),
       ),
       metric(
@@ -758,16 +758,15 @@ export function setupDaily({
       ),
     );
     $('dailyMetrics').children[1].classList.toggle('cash-risk', !!c && c.headroom < 0);
-    const everyday = budget.buckets.filter((b) => !b.seasonal && !b.oneTimeMonth);
     categoryBalanceChart(
       $('dailyCategoryChart'),
-      everyday.map((b) => ({ name: b.shortName || b.name, value: b.remaining })),
+      budget.buckets.map((b) => ({ name: b.shortName || b.name, value: b.remaining })),
     );
-    $('dailyCategoryTotal').textContent = summary.everyday.missing
+    $('dailyCategoryTotal').textContent = summary.all.missing
       ? 'Complete missing targets before using the combined remainder.'
-      : 'Combined everyday allowance left: ' + money(summary.everyday.remaining);
+      : 'Combined monthly allowance left: ' + money(summary.all.remaining);
     $('dailyCategoryNote').textContent =
-      'Category overages offset unused allowances elsewhere. Known upcoming category expenses stay reserved by the budget-move tool.';
+      'Includes everyday categories, YOY and one-time budgets. These allowances must cover the rest of the month. Category overages offset unused allowances elsewhere; known upcoming expenses stay reserved by the budget-move tool.';
     const notices = [];
     if (summary.outside)
       notices.push(
@@ -909,7 +908,7 @@ export function setupDaily({
   $('dailyCashWindow').onchange = () => run(() => renderCash(getDraft()));
   function renderCategoryTiles(buckets) {
     $('dailyCategoryTiles').replaceChildren();
-    for (const b of buckets.filter((b) => !b.seasonal && !b.oneTimeMonth)) {
+    for (const b of buckets) {
       const tile = button('', () => go('spendingSection', { currentMonth: true }));
       tile.className = 'category-tile';
       tile.style.setProperty('--category-accent', categoryAccent(b.name));
