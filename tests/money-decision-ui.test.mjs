@@ -932,6 +932,46 @@ test(
   },
 );
 
+test('Today includes YOY and one-time monthly budgets once in tiles, offsets and the combined spending summary',{skip},async()=>{
+ const m=fixture();
+ m.budgets.push(
+  {id:'yoy',name:'YOY-Extras',entity:'household',account:'cash',seasonal:true},
+  {id:'birthday',name:'Birthday outing',entity:'household',account:'cash',oneTimeMonth:'2026-10',monthly:{'2026-10':20000}},
+  {id:'shop-yoy',name:'Shop extras',entity:'business',account:'shop',seasonal:true}
+ );
+ m.seasonalItems=[
+  {id:'gifts',name:'Gifts',entity:'household',month:10,amount:50000},
+  {id:'shop-event',name:'Shop event',entity:'business',month:10,amount:10000}
+ ];
+ m.transactions=[
+  {id:'food',date:'2026-10-25',kind:'expense',category:'Groceries',description:'Groceries',status:'pending',entries:[{account:'card',amount:-12000}]},
+  {id:'gift',date:'2026-10-25',kind:'expense',category:'YOY-Extras',description:'Gift',status:'cleared',entries:[{account:'cash',amount:-5000}]},
+  {id:'gift-refund',date:'2026-10-26',kind:'refund',refundOf:'gift',category:'YOY-Extras',description:'Partial refund',status:'pending',entries:[{account:'cash',amount:1000}]},
+  {id:'outing',date:'2026-10-27',kind:'expense',category:'Birthday outing',description:'Outing',status:'cleared',entries:[{account:'card',amount:-2000}]}
+ ];
+ const p=await page(m);
+ try{
+  const {$,change}=p,original=JSON.stringify(p.model),tiles=$('dailyCategoryTiles');
+  assert.equal(tiles.children.length,4);
+  const yoy=[...tiles.children].find(t=>t.getAttribute('aria-label')==='Review YOY-Extras budget');
+  assert.ok(yoy);assert.match(yoy.textContent,/\$460.00 left/);assert.match(yoy.textContent,/\$40.00 spent.*\$500.00/);
+  assert.match(tiles.textContent,/Birthday outing.*\$180.00 left/);
+  assert.match($('dailyCategoryTotal').textContent,/Combined monthly allowance left: \$720.00/);
+  assert.equal($('dailyMetrics').firstChild.querySelector('strong').textContent,'$720.00');
+  assert.match($('dailyCategoryChart').textContent,/YOY-Extras/);
+  assert.match($('dailyCategoryChart').textContent,/Birthday outing/);
+  assert.equal($('categoryBudgetTotal').cells[3].textContent,'$720.00');
+  yoy.click();assert.equal($('budgetMonth').value,'2026-10');
+  assert.equal(p.revision,0);assert.equal(JSON.stringify(p.model),original);
+  change($('budgetEntity'),'business');
+  assert.equal(tiles.children.length,1);assert.match(tiles.textContent,/Shop extras/);
+  assert.match($('dailyCategoryTotal').textContent,/\$100.00/);
+  change($('budgetEntity'),'household');
+  assert.equal(tiles.children.length,4);assert.match($('dailyCategoryTotal').textContent,/\$720.00/);
+  assert.equal(p.revision,0);assert.equal(JSON.stringify(p.model),original);
+ }finally{p.close();}
+});
+
 test(
   'home hero, category tiles and quick choices share existing targets and entry fields without preview writes',
   { skip },
