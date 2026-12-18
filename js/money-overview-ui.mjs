@@ -1,4 +1,4 @@
-import { addDays, forecast, forecastEnd, balances } from './money-engine.mjs';
+import { addDays, forecast, forecastEnd, balances, cashTimingLabel } from './money-engine.mjs';
 import {
   monthBounds,
   shiftMonth,
@@ -132,7 +132,7 @@ export function setupOverview({ getDraft, today, record, selectCredit, message }
             points: points.map((d) => ({ date: d.date, value: d.closing[a.id] })),
           },
           {
-            label: 'Daily low (debits first)',
+            label: 'Daily low · '+cashTimingLabel(m).toLowerCase(),
             dashed: true,
             points: points.map((d) => ({ date: d.date, value: d.low[a.id] })),
           },
@@ -268,7 +268,7 @@ export function setupOverview({ getDraft, today, record, selectCredit, message }
     } else if (view === 'lows') {
       $('decisionChartHeading').textContent = 'Next 12 months · daily lows';
       $('decisionChartNote').textContent =
-        'Each tile uses the lowest point of any day, including same-day bills before deposits. Room also respects dated cash buffers. This is more conservative than month-end balances.';
+        'Each tile uses the lowest point of any day. Same-day order: '+cashTimingLabel(m).toLowerCase()+'. Room also respects dated cash buffers, rather than only month-end balances.';
       const grid = el('div');
       grid.className = 'low-heatmap';
       for (const r of monthlyLows(m, a.id, asOf, p)) {

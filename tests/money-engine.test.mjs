@@ -41,3 +41,15 @@ test('full future calendar years include December events and stop at the shared 
  const before=JSON.stringify(m),days=forecast(m,'2029-12-31');assert.equal(days.at(-1).date,'2029-12-31');assert.equal(days.at(-1).closing.checking,99000);assert.equal(days.flatMap(d=>d.events).length,1);assert.equal(JSON.stringify(m),before);
  assert.equal(forecastEnd(m.start),'2031-09-30');assert.equal(forecast(m,forecastEnd(m.start)).at(-1).date,'2031-09-30');assert.throws(()=>forecast(m,'2031-10-01'),/60 months/);assert.equal(forecastEnd('2024-02-29'),'2029-01-31');
 });
+
+test('income-first lows include opening cash, preserve closing and actual balances, and do not count incoming transfers as income',()=>{
+ const m=base();m.accounts.push(account('savings','cash',100000));
+ m.schedules=[{id:'pay',name:'Pay',frequency:'monthly',day:16,anchor:m.start,account:'checking',amount:200000},{id:'bill',name:'Bill',frequency:'monthly',day:16,anchor:m.start,account:'checking',amount:-250000}];
+ const before=forecast(m,m.start)[0];assert.equal(before.low.checking,-150000);assert.equal(before.closing.checking,50000);
+ const actual=balances(m,m.start);m.planning={incomeFirst:true};const day=forecast(m,m.start)[0];
+ assert.equal(day.low.checking,50000);assert.equal(day.closing.checking,before.closing.checking);assert.deepEqual(balances(m,m.start),actual);
+ m.schedules.push({id:'move',name:'Savings withdrawal',frequency:'monthly',day:16,anchor:m.start,account:'savings',to:'checking',amount:-50000});
+ const transferred=forecast(m,m.start)[0];assert.equal(transferred.low.checking,50000);assert.equal(transferred.closing.checking,100000);
+ m.schedules.find(s=>s.id==='bill').amount=-10000;assert.equal(forecast(m,m.start)[0].low.checking,100000);
+ m.planning.incomeFirst='yes';assert.throws(()=>validate(m),/timing/);
+});

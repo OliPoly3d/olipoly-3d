@@ -1,5 +1,5 @@
 import {renderVisualExtras,clearVisualExtras,categorySymbol} from './money-visual-extras.mjs';
-import { addDays, balances, cents, forecastEnd } from './money-engine.mjs';
+import { addDays, balances, cents, forecastEnd, cashTimingLabel } from './money-engine.mjs';
 import { budgetMonth, categoryBudgetSummary, monthBounds, seasonalMonth } from './money-budget.mjs';
 import {
   budgetMoveAvailability,
@@ -889,7 +889,7 @@ export function setupDaily({
         'Only one day is shown. The dots show closing cash and the day’s low; choose 14 or 30 days to see a longer outlook.',
       );
     const assumptions = [
-      'Debits count before deposits on the same day. Includes remaining category allowances.',
+      cashTimingLabel(m)+ ' on the same day. Includes remaining category allowances. Opening cash remains part of the daily low.',
     ];
     const creditWarnings = p.creditWarnings.filter((w) =>
         m.accounts.some((a) => a.entity === entity() && w.startsWith(a.name + ':')),

@@ -1,6 +1,6 @@
 import {categoryAccent} from './money-home.mjs';
 import {focusCashAccount} from './money-focus.mjs';
-import {addDays,balanceUnknownAt,cents, date, forecastEnd} from './money-engine.mjs';
+import {addDays,balanceUnknownAt,cents, date, forecastEnd,cashTimingLabel} from './money-engine.mjs';
 import {budgetMonth, seasonalMonth, monthBounds, shiftMonth, validateBudgets,budgetTimingLabel,categoryBudgetSummary} from './money-budget.mjs';
 import {monthProjection, expectedRows} from './money-planning.mjs';
 import {changeExpectation,removeActual} from './money-actions.mjs';
@@ -19,7 +19,7 @@ function summaryAccounts(accounts,current){
 function amountInput(value,label){const input=el('input');input.type='number';input.step='0.01';input.inputMode='decimal';input.value=value===null?'':(value/100).toFixed(2);input.setAttribute('aria-label',label);return input;}
 function accountSelect(model,value,label,cashOnly=false,entity){const s=el('select');s.setAttribute('aria-label',label);for(const a of model.accounts.filter(a=>(!cashOnly||a.type==='cash')&&(!entity||a.entity===entity))){const o=el('option',a.name);o.value=a.id;s.append(o);}s.value=value||'';return s;}
 function categoryLabel(name,id){const span=el('span',name,'category-label');span.style.setProperty('--category-accent',categoryAccent(name));return span;}
-const ids=['categorySpendingSummary','accountSummary','monthMetrics','cashAlerts','balanceChart','monthChart','incomeRows','incomeTotals','billRows','billTotals','categoryRows','categoryTotals','seasonalHead','seasonalRows','seasonalTotals','planningSettings','transactions','unknownBills'];
+const ids=['categorySpendingSummary','accountSummary','monthMetrics','cashAlerts','balanceChart','monthChart','incomeRows','incomeTotals','billRows','billTotals','categoryRows','categoryTotals','seasonalHead','seasonalRows','seasonalTotals','planningSettings','cashTimingSettings','cashTimingDescription','transactions','unknownBills'];
 function comparisonRow(name,id,expected,actual,max,missingLabel='Set target'){
  const row=el('div',undefined,'comparison-row');row.style.setProperty('--category-accent',categoryAccent(name));
  const heading=el('strong');heading.append(categoryLabel(name,id));row.append(heading);
@@ -124,7 +124,7 @@ export function setupDashboard({getModel,today,savePlan,record,action,message,se
    $('accountSummary').append(row);
   }
   const account=$('chartAccount').value,days=p.days.filter(d=>d.date.startsWith(month));
-  $('cashAlerts').replaceChildren();for(const a of relevant.filter(a=>a.type==='cash'&&(entity!=='household'||!model.planning?.debtFocus||a.id===focusCashAccount(model,entity)?.id))){const danger=days.filter(d=>d.date>=today()).find(d=>d.low[a.id]<a.reserve);if(danger)$('cashAlerts').append(el('p',a.name+': possible low '+money(danger.low[a.id])+' on '+danger.date+' is below your '+money(a.reserve)+' reserve. Same-day withdrawals are counted before deposits.','notice'));}
+  $('cashAlerts').replaceChildren();for(const a of relevant.filter(a=>a.type==='cash'&&(entity!=='household'||!model.planning?.debtFocus||a.id===focusCashAccount(model,entity)?.id))){const danger=days.filter(d=>d.date>=today()).find(d=>d.low[a.id]<a.reserve);if(danger)$('cashAlerts').append(el('p',a.name+': possible low '+money(danger.low[a.id])+' on '+danger.date+' is below your '+money(a.reserve)+' reserve. Same-day timing: '+cashTimingLabel(model).toLowerCase()+'.','notice'));}
   let incoming=0,outgoing=0;for(const d of days)for(const t of d.events)for(const e of t.entries)if(e.account===account){if(e.amount>0)incoming+=e.amount;else outgoing-=e.amount;}
   $('monthMetrics').replaceChildren();for(const [label,value] of [['Expected in',incoming],['Expected out',outgoing],['Projected month-end',p.closing[account]??0]]){const card=el('div',undefined,'metric');card.append(el('span',label),el('strong',incomplete&&label!=='Expected in'?'Incomplete plan':money(value),!incomplete&&value<0?'low':''));$('monthMetrics').append(card);}
   $('projectionNote').textContent=(month===model.start.slice(0,7)&&model.start.slice(-2)!=='01'?'Opening month starts '+model.start+'; variable targets are prorated. ':'')+(p.warnings.length?'Plan incomplete: '+p.warnings.join('; ')+'. ':'')+'Projected balances include the saved plan plus changes currently shown. Negative credit-card balances mean money owed.';
@@ -252,6 +252,11 @@ export function setupDashboard({getModel,today,savePlan,record,action,message,se
   $('transactionNote').textContent=count+' other transactions this month.'+(count>300?' First 300 shown; use Activity to search all entries.':'')+' Recorded income and bill matches appear in their sections above.';
  }
  function renderSettings(model,entity){
+  const timing=$('cashTimingSettings');timing.replaceChildren();
+  const timingLabel=el('label'),incomeFirst=el('input');timingLabel.className='check-label';incomeFirst.type='checkbox';incomeFirst.checked=model.planning?.incomeFirst===true;
+  timingLabel.append(incomeFirst,document.createTextNode('Count income before bills on the same day'));timing.append(timingLabel);
+  incomeFirst.onchange=()=>{model.planning={...model.planning,incomeFirst:incomeFirst.checked};mark();renderSettings(model,entity);};
+  $('cashTimingDescription').textContent='Daily lows use '+cashTimingLabel(model).toLowerCase()+'. Opening cash is included; current balances and daily closing totals are unchanged by this timing setting.';
   $('planningSettings').replaceChildren();
   for(const p of (model.planning?.cardPayoffs||[]).filter(p=>model.accounts.find(a=>a.id===p.card)?.entity===entity&&(!model.accounts.find(a=>a.id===p.card)?.credit?.scheduleId||model.schedules.find(s=>s.id===model.accounts.find(a=>a.id===p.card)?.credit?.scheduleId)?.enabled===false))){
    const label=el('label');label.className='check-label';const input=el('input');input.type='checkbox';input.checked=p.enabled!==false;label.append(input,document.createTextNode('Forecast only: assume full '+model.accounts.find(a=>a.id===p.card).name+' payoff by month-end (current cash and category spending unchanged)'));input.onchange=()=>{p.enabled=input.checked;mark();};$('planningSettings').append(label);
