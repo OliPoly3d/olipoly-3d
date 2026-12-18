@@ -14,6 +14,8 @@ export function planningForecast(model, end) {
   const effective={...model,schedules:model.schedules.map(s=>linked.has(s.id)?{...s,enabled:false}:s)};
   const base = forecast(effective,end), planned = [], adjustments = Object.fromEntries(model.accounts.map(a=>[a.id,0]));
   const scheduled = occurrences(model,end);
+  const managedPaymentMonths=new Set(scheduled.filter(t=>linked.has(t.scheduleKey.slice(0,-11))).map(t=>linked.get(t.scheduleKey.slice(0,-11)).id+':'+t.date.slice(0,7)));
+  const fullPayoff=(p,day)=>p.enabled!==false&&(!p.start||day>=p.start)&&!managedPaymentMonths.has(p.card+':'+day.slice(0,7));
   const candidates=new Map();for(const t of scheduled.filter(t=>linked.has(t.scheduleKey.slice(0,-11)))){if(!candidates.has(t.date))candidates.set(t.date,[]);candidates.get(t.date).push(t);}
   const creditors=model.accounts.filter(a=>a.type!=='cash'&&(!a.balanceUnknown||principalSnapshots(a).length)),states=Object.fromEntries(creditors.map(a=>[a.id,{...creditState(a),total:Math.max(0,-a.opening)}]));
   const creditWarnings=new Set(),creditDaily=new Map();
@@ -62,7 +64,7 @@ export function planningForecast(model, end) {
       if(states[a.id]){states[a.id].promo=reducePromo(states[a.id].promo,total,amount,creditRates(c,d.date));states[a.id].total=Math.max(0,total-amount);}
       post(payment);
     }
-    for(const a of creditors){const snapshots=principalSnapshots(a);if(snapshots.some(s=>s.date===d.date)){states[a.id].accrued=0;continue;}if(snapshots.length&&d.date< snapshots[0].date)continue;const total=Math.max(0,-d.closing[a.id]-adjustments[a.id]);if(accrueCredit(a,states[a.id],d.date,total))creditWarnings.add(a.name+': interest incomplete — enter missing APR');}
+    for(const a of creditors){const snapshots=principalSnapshots(a);if(snapshots.some(s=>s.date===d.date)){states[a.id].accrued=0;continue;}if(snapshots.length&&d.date< snapshots[0].date)continue;const total=Math.max(0,-d.closing[a.id]-adjustments[a.id]);const assumeGrace=model.planning?.debtFocus?.excludedCards?.includes(a.id)&&(model.planning?.cardPayoffs||[]).some(p=>p.card===a.id&&p.enabled!==false);const interestAccount=assumeGrace?{...a,credit:{...a.credit,purchaseGrace:true}}:a;if(accrueCredit(interestAccount,states[a.id],d.date,total))creditWarnings.add(a.name+': interest incomplete — enter missing APR');}
     for(const t of budgetPosts.get(d.date)||[])post(t);
     const monthEnd=d.date===monthBounds(d.date.slice(0,7)).last;
     if(monthEnd)for(const a of creditors){const state=states[a.id],known=recordedInterest.has(a.id+':'+d.date.slice(0,7)),interest=known?0:Math.max(0,Math.round(state.accrued));state.accrued=known?0:state.accrued-interest;state.interest+=interest;if(interest)post({id:'interest:'+a.id+':'+d.date,date:d.date,description:a.name+' — estimated interest',kind:'expense',category:'Interest',expenseEntity:a.entity,status:'plan',creditInterest:true,entries:[{account:a.id,amount:-interest}]});}
@@ -70,7 +72,8 @@ export function planningForecast(model, end) {
     if (!monthEnd) continue;
     const month = d.date.slice(0,7);
     for (const p of model.planning?.cardPayoffs || []) {
-      if (p.enabled===false||managed.some(a=>a.id===p.card)) continue;
+      // A paused recurring schedule does not disable a forecast-only full payoff.
+      if (!fullPayoff(p,d.date)) continue;
       const amount=Math.max(0,-(d.closing[p.card]+adjustments[p.card]));
       if (!amount) continue;
       planned.push({id:'payoff:'+p.card+':'+month,date:d.date,description:'Planned full card payoff',kind:'transfer',status:'plan',entries:[{account:p.from,amount:-amount},{account:p.card,amount}]});

@@ -9,6 +9,7 @@ import { planningForecast } from './money-planning.mjs';
 import { planningSnapshot } from './money-insights.mjs';
 import { revealSection } from './money-sections.mjs';
 import { cashCapacity } from './money-confidence.mjs';
+import { focusCashAccount } from './money-focus.mjs';
 import {
   horizonSummary,
   monthlyLows,
@@ -104,7 +105,7 @@ export function setupOverview({ getDraft, today, record, selectCredit, message }
   }
   function chart(m, p, asOf, end) {
     const month = $('budgetMonth').value,
-      a = m.accounts.find((a) => a.id === $('chartAccount').value),
+      a = view === 'lows' ? focusCashAccount(m,$('budgetEntity').value,$('chartAccount').value) : m.accounts.find((a) => a.id === $('chartAccount').value),
       target = $('decisionChart'),
       rows = $('decisionRows');
     rows.replaceChildren();
@@ -420,7 +421,7 @@ export function setupOverview({ getDraft, today, record, selectCredit, message }
   function render(m) {
     if (!m?.accounts.length) return;
     const asOf = now(m),
-      a = m.accounts.find((a) => a.id === $('chartAccount').value),
+      a = focusCashAccount(m,$('budgetEntity').value,$('chartAccount').value),
       end = forecastEnd(m.start);
     if (!a) return;
     const snap = planningSnapshot(m, asOf),
@@ -451,13 +452,13 @@ export function setupOverview({ getDraft, today, record, selectCredit, message }
       [
         'Next 90-day low',
         near.complete ? money(near.low) : 'Incomplete',
-        near.complete ? near.date : near.reason,
+        a.name+' · '+(near.complete ? near.date : near.reason),
         near.headroom < 0,
       ],
       [
         '12-month room above floor',
         year.complete ? money(year.headroom) : 'Incomplete',
-        year.complete ? 'Tightest cash after floor / buffers' : year.reason,
+        a.name+' · '+(year.complete ? 'After '+money(year.floor)+' floor / buffers' : year.reason),
         year.headroom < 0,
       ],
       [
