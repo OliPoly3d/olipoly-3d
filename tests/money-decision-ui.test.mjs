@@ -1359,3 +1359,18 @@ test('debt focus stays on operating checking, separates spending cards, exposes 
     assert.equal($('debtFocusRows').textContent,'');
   }finally{p.close();}
 });
+
+test('same-day cash order is editable without posting cash or changing closing totals, and debt advice is not a payment', {skip}, async()=>{
+ const m=fixture();m.planning={incomeFirst:true,debtFocus:{cashAccount:'cash',excludedCards:['card'],savingsAccounts:['savings'],suggestExtraFrom:'2027-01-01'}};
+ const p=await page(m);
+ try{const {$,change}=p,original=JSON.stringify(p.model.transactions);
+  assert.match($('debtFocusMetrics').textContent,/Suggested extra credit payment/);
+  assert.match($('debtSuggestionNote').textContent,/Suggestions begin/);
+  assert.match($('cashTimingDescription').textContent,/income before bills/);
+  const toggle=$('cashTimingSettings').querySelector('input[type=checkbox]');assert.equal(toggle.checked,true);
+  change(toggle,false);assert.match($('cashTimingDescription').textContent,/debits before deposits/);
+  assert.equal(JSON.stringify(p.model.transactions),original);
+  assert.equal(p.model.planning.incomeFirst,true);
+  $('resetPlan').click();assert.match($('cashTimingDescription').textContent,/income before bills/);
+ }finally{p.close();}
+});

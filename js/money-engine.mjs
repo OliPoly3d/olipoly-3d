@@ -5,6 +5,7 @@ export const statuses = ['pending', 'cleared', 'reconciled'];
 export const principalSnapshots=account=>account.principalSnapshots||[];
 export const balanceUnknownAt=(account,asOf)=>!!account.balanceUnknown&&!principalSnapshots(account).some(s=>s.date<=asOf);
 export const forecastMonths = 60;
+export const cashTimingLabel = model => model.planning?.incomeFirst === true ? 'Income before bills' : 'Debits before deposits';
 export function forecastEnd(start) {
   const d = date(start);
   return iso(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + forecastMonths, 0)));
@@ -33,6 +34,7 @@ function validateDistribution(model,from,to){
 export function validate(model) {
   if (model.version !== 1) throw Error('Unsupported Money file version.');
   date(model.start);
+  if(model.planning?.incomeFirst!==undefined&&typeof model.planning.incomeFirst!=='boolean')throw Error('Choose a valid same-day cash timing setting.');
   for (const k of ['accounts', 'transactions', 'schedules']) {
     if (!Array.isArray(model[k])) throw Error('Missing ' + k);
     unique(model[k]);
@@ -138,8 +140,13 @@ export function forecast(model, end, plannedEvents = []) {
   const days=[];
   for(let day=model.start;day<=end;day=addDays(day,1)) {
     const opening={...running}; const low={...running}; const today=grouped.get(day)||[];
-    // Per-account debit-first low is conservative when same-day settlement order is unknown.
-    for (const t of today) for(const e of t.entries) if(e.amount<0) low[e.account]+=e.amount;
+    // Income-first is a saved planning assumption; other incoming transfers stay conservative.
+    const income=Object.fromEntries(model.accounts.map(a=>[a.id,0]));
+    for (const t of today) for(const e of t.entries) {
+      if(e.amount<0) low[e.account]+=e.amount;
+      else if(model.planning?.incomeFirst===true&&t.kind==='income')income[e.account]+=e.amount;
+    }
+    for(const a of model.accounts)low[a.id]=Math.min(opening[a.id],low[a.id]+income[a.id]);
     for (const t of today) for(const e of t.entries) running[e.account]+=e.amount;
     days.push({date:day,opening,closing:{...running},low,events:today});
   }
