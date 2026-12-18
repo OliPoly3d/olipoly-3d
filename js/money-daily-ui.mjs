@@ -12,6 +12,8 @@ import {
 import { planningSnapshot } from './money-insights.mjs';
 import { planningForecast } from './money-planning.mjs';
 import { savingsSummary } from './money-savings.mjs';
+import { focusCashAccount } from './money-focus.mjs';
+import { renderDebtFocus, clearDebtFocus } from './money-focus-ui.mjs';
 import {
   lineChart,
   categoryBalanceChart,
@@ -499,7 +501,7 @@ export function setupDaily({
         entity: entity(),
         asOf: asOf(),
         accountIds: watched(getDraft()),
-        cashAccount: $('chartAccount').value,
+        cashAccount: focusCashAccount(getDraft(),entity(),$('chartAccount').value)?.id,
         acceptFollowups: !!acks.cash,
         id: crypto.randomUUID(),
       });
@@ -718,7 +720,7 @@ export function setupDaily({
       entity: entity(),
       asOf: asOf(),
       accountIds: watched(m),
-      cashAccount: $('chartAccount').value,
+      cashAccount: focusCashAccount(m,entity(),$('chartAccount').value)?.id,
     });
     const c = findings.cash,
       bankInfo = chosen && savingsSummary(m, asOf()).accounts.find((a) => a.id === chosen.account),
@@ -788,6 +790,7 @@ export function setupDaily({
     renderAttention(m, findings, notices);
     renderUpcoming(m);
     renderVisualExtras(m,asOf(),entity());
+    renderDebtFocus(m,asOf(),entity(),{selectCredit,reconcile,openSavings:()=>go('savingsSection'),openPayoffSettings:()=>go('planningSettings')});
     renderCategoryTiles(budget.buckets);
     renderReview(m);
     if ($('budgetMoveEntry').open) run(() => moveChoices());
@@ -1048,6 +1051,7 @@ export function setupDaily({
   $('dailyInspectDate').onchange = renderCashInspector;
   function clear() {
     clearVisualExtras();
+    clearDebtFocus();
     owner = null;
     preferences = {};
     lastEntity = null;

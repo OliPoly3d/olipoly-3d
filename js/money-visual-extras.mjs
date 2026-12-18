@@ -4,6 +4,7 @@ import {horizonSummary} from './money-decisions.mjs';
 import {cashCapacity} from './money-confidence.mjs';
 import {savingsSummary} from './money-savings.mjs';
 import {upcomingActivity} from './money-home.mjs';
+import {focusCashAccount} from './money-focus.mjs';
 import {formatMoney as money} from './money-charts.mjs';
 const $=id=>document.getElementById(id),el=(tag,text)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
 export function categorySymbol(name){
@@ -13,7 +14,7 @@ export function categorySymbol(name){
  for(const d of shapes){const p=document.createElementNS(ns,'path');p.setAttribute('d',d);svg.append(p);}return svg;
 }
 export function renderVisualExtras(m,asOf,entity){
- const target=$('paydayStrip'),account=$('chartAccount').value;target.replaceChildren();if(!account)return;
+ const target=$('paydayStrip'),account=focusCashAccount(m,entity,$('chartAccount').value)?.id;target.replaceChildren();if(!account)return;
  const c=cashCapacity(m,account,asOf),finish=c.nextPay||c.end,days=Math.max(1,Math.round((Date.parse(finish)-Date.parse(asOf))/86400000)+1);
  const events=upcomingActivity(m,{asOf,entity,days}).filter(t=>t.entries.some(e=>e.account===account));
  target.append(el('strong',c.nextPay?'Your path to payday':'Next 30 days'));

@@ -1326,3 +1326,36 @@ test('Card payment keeps bank and card choices separate when paying two recorded
   assert.ok([...f.elements.account.options].some(o=>o.value==='unlimited'));
  }finally{p.close();}
 });
+
+test('debt focus stays on operating checking, separates spending cards, exposes forecast-only settings and clears private content on sign-out', {skip}, async()=>{
+  const m=fixture();
+  m.accounts.push({id:'paydown',name:'Paydown card',type:'card',entity:'household',opening:-50000,reserve:0,credit:{purchaseApr:0}});
+  const daily=m.accounts.find(a=>a.id==='card');daily.credit={...daily.credit,scheduleId:'paused-pay',purchaseGrace:true};
+  m.schedules.push({id:'paused-pay',name:'Paused recurring payment',account:'cash',to:'card',amount:-10000,frequency:'monthly',day:4,anchor:m.start,enabled:false});
+  m.planning={...m.planning,cardPayoffs:[{card:'card',from:'cash',enabled:true}],debtFocus:{cashAccount:'cash',excludedCards:['card'],savingsAccounts:['savings']}};
+  const p=await page(m);
+  try{
+    const {$,change}=p;
+    assert.equal($('debtFocusSection').hidden,false);
+    assert.match($('debtFocusMetrics').textContent,/\$500\.00/);
+    assert.equal($('debtFocusRows').querySelectorAll('.debt-focus-row').length,1);
+    assert.match($('debtFocusRows').textContent,/Paydown card/);
+    assert.doesNotMatch($('debtFocusRows').textContent,/Daily card/);
+    change($('chartAccount'),'savings');
+    assert.match($('decisionMetrics').textContent,/Checking/);
+    assert.match($('debtFocusMetrics').textContent,/Checking/);
+    const actualBefore=JSON.stringify(p.model.transactions);
+    $('debtFocusPayoffSettings').click();
+    const toggle=$('planningSettings').querySelector('input[type=checkbox]');
+    assert.ok(toggle);assert.match(toggle.parentElement.textContent,/Forecast only/);
+    change(toggle,false);
+    assert.equal(JSON.stringify(p.model.transactions),actualBefore);
+    $('debtPrivacy').click();
+    assert.ok($('debtFocusMetrics').children[0].hasAttribute('data-debt-private'));
+    assert.equal($('debtFocusMetrics').children[1].hasAttribute('data-debt-private'),false);
+    p.dom.window.dispatchEvent(new p.dom.window.CustomEvent('olipoly-auth-changed',{detail:{user:null}}));
+    assert.equal($('debtFocusSection').hidden,true);
+    assert.equal($('debtFocusMetrics').textContent,'');
+    assert.equal($('debtFocusRows').textContent,'');
+  }finally{p.close();}
+});

@@ -574,3 +574,12 @@ button[aria-pressed=true] { box-shadow:inset 0 0 0 1px var(--accent); }
 @media(max-width:700px){.spend-preview form,#monthRecap .metrics{grid-template-columns:1fr}.payday-strip{padding:12px}}
 
 #app[data-debt-hidden=true] [data-debt-private] { display:none!important; }
+
+/* Debt priorities remain readable without horizontal scrolling on phones. */
+.debt-focus { border-top:3px solid var(--accent,#85d1c5); margin-block:1rem; }
+.debt-focus .metrics { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.debt-focus-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; gap:1rem; align-items:center; padding:1rem 0; border-bottom:1px solid var(--line,#3d5058); }
+.debt-focus-row small { display:block; margin-top:.3rem; }
+.debt-focus-charts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
+.debt-focus :is(.metric,.debt-focus-row>div) { min-width:0; overflow-wrap:anywhere; }
+@media(max-width:700px) { .debt-focus .metrics,.debt-focus-charts { grid-template-columns:1fr; } .debt-focus-row { grid-template-columns:1fr; gap:.6rem; } .debt-focus-row button { justify-self:start; } }

@@ -1,4 +1,5 @@
 import {categoryAccent} from './money-home.mjs';
+import {focusCashAccount} from './money-focus.mjs';
 import {addDays,balanceUnknownAt,cents, date, forecastEnd} from './money-engine.mjs';
 import {budgetMonth, seasonalMonth, monthBounds, shiftMonth, validateBudgets,budgetTimingLabel,categoryBudgetSummary} from './money-budget.mjs';
 import {monthProjection, expectedRows} from './money-planning.mjs';
@@ -123,7 +124,7 @@ export function setupDashboard({getModel,today,savePlan,record,action,message,se
    $('accountSummary').append(row);
   }
   const account=$('chartAccount').value,days=p.days.filter(d=>d.date.startsWith(month));
-  $('cashAlerts').replaceChildren();for(const a of relevant.filter(a=>a.type==='cash')){const danger=days.filter(d=>d.date>=today()).find(d=>d.low[a.id]<a.reserve);if(danger)$('cashAlerts').append(el('p',a.name+': possible low '+money(danger.low[a.id])+' on '+danger.date+' is below your '+money(a.reserve)+' reserve. Same-day withdrawals are counted before deposits.','notice'));}
+  $('cashAlerts').replaceChildren();for(const a of relevant.filter(a=>a.type==='cash'&&(entity!=='household'||!model.planning?.debtFocus||a.id===focusCashAccount(model,entity)?.id))){const danger=days.filter(d=>d.date>=today()).find(d=>d.low[a.id]<a.reserve);if(danger)$('cashAlerts').append(el('p',a.name+': possible low '+money(danger.low[a.id])+' on '+danger.date+' is below your '+money(a.reserve)+' reserve. Same-day withdrawals are counted before deposits.','notice'));}
   let incoming=0,outgoing=0;for(const d of days)for(const t of d.events)for(const e of t.entries)if(e.account===account){if(e.amount>0)incoming+=e.amount;else outgoing-=e.amount;}
   $('monthMetrics').replaceChildren();for(const [label,value] of [['Expected in',incoming],['Expected out',outgoing],['Projected month-end',p.closing[account]??0]]){const card=el('div',undefined,'metric');card.append(el('span',label),el('strong',incomplete&&label!=='Expected in'?'Incomplete plan':money(value),!incomplete&&value<0?'low':''));$('monthMetrics').append(card);}
   $('projectionNote').textContent=(month===model.start.slice(0,7)&&model.start.slice(-2)!=='01'?'Opening month starts '+model.start+'; variable targets are prorated. ':'')+(p.warnings.length?'Plan incomplete: '+p.warnings.join('; ')+'. ':'')+'Projected balances include the saved plan plus changes currently shown. Negative credit-card balances mean money owed.';
@@ -252,8 +253,8 @@ export function setupDashboard({getModel,today,savePlan,record,action,message,se
  }
  function renderSettings(model,entity){
   $('planningSettings').replaceChildren();
-  for(const p of (model.planning?.cardPayoffs||[]).filter(p=>model.accounts.find(a=>a.id===p.card)?.entity===entity&&!model.accounts.find(a=>a.id===p.card)?.credit?.scheduleId)){
-   const label=el('label');label.className='check-label';const input=el('input');input.type='checkbox';input.checked=p.enabled!==false;label.append(input,document.createTextNode('Plan full '+model.accounts.find(a=>a.id===p.card).name+' payoff by month end'));input.onchange=()=>{p.enabled=input.checked;mark();};$('planningSettings').append(label);
+  for(const p of (model.planning?.cardPayoffs||[]).filter(p=>model.accounts.find(a=>a.id===p.card)?.entity===entity&&(!model.accounts.find(a=>a.id===p.card)?.credit?.scheduleId||model.schedules.find(s=>s.id===model.accounts.find(a=>a.id===p.card)?.credit?.scheduleId)?.enabled===false))){
+   const label=el('label');label.className='check-label';const input=el('input');input.type='checkbox';input.checked=p.enabled!==false;label.append(input,document.createTextNode('Forecast only: assume full '+model.accounts.find(a=>a.id===p.card).name+' payoff by month-end (current cash and category spending unchanged)'));input.onchange=()=>{p.enabled=input.checked;mark();};$('planningSettings').append(label);
   }
  }
  return {acceptSaved:resetDraft,removeExpected:removePrompt,remove:t=>removePrompt({description:t.description,actual:t}),render,clear,rebaseSnapshots:(previous,next)=>{if(saved===previous){saved=next;draft.forecastSnapshots=structuredClone(next.forecastSnapshots);}},draft:getDraft,hasChanges:()=>dirty,update:fn=>{const next=fn(structuredClone(getDraft()));validateBudgets(next);draft=next;dirty=true;render();}};

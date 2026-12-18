@@ -94,3 +94,11 @@ that cash and debt decrease while category spending is unchanged.
 Month-end recap separates category totals, recorded bucket contributions/withdrawals,
 and unused event allowances. Existing reconciliation/pending/expected-item checks
 and month locks remain authoritative. No allowances or cash roll forward implicitly.
+
+## Debt and savings focus
+
+An optional `planning.debtFocus` profile pins household summary lows to its `cashAccount`, lists personal credit cards except `excludedCards`, and tracks only the named `savingsAccounts`. Other accounts remain available for detailed exploration. The focus panel honors debt privacy and clears on sign-out. Unknown rates or balances leave the affected debt projection incomplete.
+
+Everyday cards can keep their recurring payment schedule paused while a separate `planning.cardPayoffs` assumption forecasts a full month-end payoff. The optional `start` date limits assumed payments. The focus profile's excluded everyday cards assume a purchase grace period while their full-payoff assumption is enabled; stored APRs are retained. Turning that assumption off permits carrying the balance and uses the stored interest assumptions. The settings are reachable from **Chase forecast settings**.
+
+These settings never post transactions or move money. A card purchase consumes its category allowance once and increases card debt; only a recorded card-payment transfer reduces current checking. Recorded payments replace the remaining assumed payoff, while the forecast reserves only unused category budget. Savings accounts and other earmarked cash do not supplement the operating checking low.
