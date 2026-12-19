@@ -337,7 +337,7 @@ body:has(#app:not([hidden])) main { max-width:1440px; }
 @media(max-width:1000px) { #app:not([hidden]) { grid-template-columns:130px minmax(0,1fr);gap:16px; } .money-view-nav { padding:18px 6px; } .daily-grid { grid-template-columns:1fr; } }
 @media(max-width:700px) {
  #app:not([hidden]) { display:block; }
- .money-view-nav { position:sticky;top:0;z-index:11;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:9px;border-radius:0 0 10px 10px; }
+ .money-view-nav { position:sticky;top:0;z-index:11;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:9px;border-radius:0 0 10px 10px; }
  .money-workspace-brand,.money-view-nav p { display:none; }
  .money-view-nav button { text-align:center;padding:10px 6px;font-size:13px; }
  #planBar { top:65px; }
@@ -573,7 +573,7 @@ button[aria-pressed=true] { box-shadow:inset 0 0 0 1px var(--accent); }
 .payday-strip,.spend-preview,#monthRecap{padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--input);margin:18px 0}.payday-strip ol{display:flex;gap:10px;overflow-x:auto;list-style:none;padding:12px 0;margin:0}.payday-strip li{flex:1 0 115px;display:grid;gap:5px;padding:12px;border-top:3px solid var(--line);border-radius:8px;background:var(--surface);font-size:12px}.payday-strip li[data-kind=income]{border-color:var(--accent)}.payday-strip li[data-kind=expense]{border-color:var(--warning)}.payday-strip>small{display:block;margin-top:6px}.spend-preview>summary{font-weight:600;min-height:44px}.afford-answer{border-left:3px solid var(--accent);padding:14px;background:var(--surface-raised)}#monthRecap li{padding:8px 0;color:var(--muted)}
 @media(max-width:700px){.spend-preview form,#monthRecap .metrics{grid-template-columns:1fr}.payday-strip{padding:12px}}
 
-#app[data-debt-hidden=true] [data-debt-private] { display:none!important; }
+
 
 /* Debt priorities remain readable without horizontal scrolling on phones. */
 .debt-focus { border-top:3px solid var(--accent,#85d1c5); margin-block:1rem; }
@@ -583,3 +583,56 @@ button[aria-pressed=true] { box-shadow:inset 0 0 0 1px var(--accent); }
 .debt-focus-charts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
 .debt-focus :is(.metric,.debt-focus-row>div) { min-width:0; overflow-wrap:anywhere; }
 @media(max-width:700px) { .debt-focus .metrics,.debt-focus-charts { grid-template-columns:1fr; } .debt-focus-row { grid-template-columns:1fr; gap:.6rem; } .debt-focus-row button { justify-self:start; } }
+
+/* Overview presents the existing plan without changing its management tools. */
+#app[data-money-view=overview] .workspace-jump,
+#app[data-money-view=overview] #debtFocusSection,
+#app[data-money-view=overview] .month-toolbar > label,
+#app[data-money-view=overview] .summary-controls > label { display:none; }
+#app[data-money-view=overview][data-overview-preview=false] #planBar { display:none; }
+#app[data-money-view=overview] .quick-actions { margin-bottom:20px; }
+#householdOverview { min-width:0; }
+.household-heading h2 { font-size:clamp(25px,4vw,38px);margin:8px 0;letter-spacing:-.04em; }
+.household-metrics { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:24px 0 12px; }
+.household-stat { padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--surface);min-width:0; }
+.household-stat > span,.household-stat small { display:block; }
+.household-stat > strong { display:block;font-size:clamp(22px,2.5vw,34px);line-height:1.4;margin:10px 0;letter-spacing:-.04em;overflow-wrap:anywhere;font-variant-numeric:tabular-nums; }
+.household-extra { border-color:var(--accent);background:var(--surface-raised); }
+.household-stat small,.household-line small,.household-account small,.household-budget small { display:block;line-height:1.5;opacity:.85; }
+.household-flow { padding:16px 20px;background:var(--surface);border:1px solid var(--line);border-radius:16px;margin:20px 0; }
+.household-flow-row { display:grid;grid-template-columns:60px minmax(0,1fr) 110px;gap:14px;align-items:center;margin:10px 0; }
+.household-flow-row strong { text-align:right;font-variant-numeric:tabular-nums; }
+.household-track { height:8px;overflow:hidden;border-radius:8px;background:var(--line); }
+.household-track i { display:block;height:100%;background:var(--accent);border-radius:8px; }
+.household-track .outflow { background:#e5b97a; }
+.household-section { padding:24px;background:var(--surface);border:1px solid var(--line);border-radius:18px;margin:24px 0; }
+.household-section h3 { font-size:21px;letter-spacing:-.02em;margin:0; }
+.household-section h4 { font-size:16px;margin:0 0 14px;overflow-wrap:anywhere; }
+.household-accounts,.household-budgets { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:18px; }
+.household-account,.household-budget,.household-pay,.household-bill-group { background:var(--input);padding:18px;border:1px solid var(--line);border-radius:12px;min-width:0; }
+.household-pay,.household-bill-group { margin-top:14px; }
+.household-line { display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:12px 0;min-width:0;border-bottom:1px solid var(--line); }
+.household-line:last-child { border-bottom:0; }
+.household-line > div { min-width:0;overflow-wrap:anywhere; }
+.household-line strong { flex-shrink:0;white-space:nowrap;font-variant-numeric:tabular-nums; }
+.household-pay > .household-line:first-child { color:var(--accent); }
+.household-budget > strong { display:block;font-size:25px;margin:12px 0;letter-spacing:-.03em; }
+.household-budget > .household-track { margin-bottom:12px; }
+.household-weekly { font-weight:600;color:var(--accent); }
+.household-review { padding:16px;margin:16px 0;border:1px solid var(--line);border-radius:12px; }
+.household-review small { display:block;margin-top:10px; }
+.household-section button,.household-heading button,#householdOverview > .row-actions button { min-height:44px; }
+@media(max-width:1100px) { .household-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:600px) {
+ .household-section { padding:16px;margin:18px 0;border-radius:14px; }
+ .household-metrics { gap:10px; }.household-stat { padding:14px; }.household-stat > span { font-size:13px; }.household-stat small { font-size:11px; }
+ .household-accounts,.household-budgets { grid-template-columns:1fr; }
+ .household-heading,.household-section > .section-heading { align-items:flex-start;gap:12px;flex-wrap:wrap; }
+ .household-flow { padding:12px; }.household-flow-row { grid-template-columns:45px minmax(0,1fr) 90px;gap:8px;font-size:12px; }
+ .household-line { gap:10px;font-size:13px; }.household-line small { font-size:11px; }
+}
+#app[data-debt-hidden=true] [data-debt-private] { display:none!important; }
+.household-budget { border-top:3px solid var(--category-accent,var(--accent)); }
+.household-budget h4 { display:flex;justify-content:space-between;align-items:center;gap:12px; }
+.household-budget .category-icon { width:24px;height:24px;flex-shrink:0;color:var(--category-accent,var(--accent)); }
+.household-budget .household-track i { background:var(--category-accent,var(--accent)); }
