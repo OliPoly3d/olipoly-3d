@@ -673,6 +673,7 @@ test(
     const p = await page();
     try {
       const { $, change } = p;
+      document.querySelector('[data-money-view-button="today"]').click();
       assert.equal($('app').dataset.moneyView, 'today');
       assert.equal($('everydaySection').hidden, false);
       assert.equal($('plannerSection').hidden, true);
@@ -1372,5 +1373,30 @@ test('same-day cash order is editable without posting cash or changing closing t
   assert.equal(JSON.stringify(p.model.transactions),original);
   assert.equal(p.model.planning.incomeFirst,true);
   $('resetPlan').click();assert.match($('cashTimingDescription').textContent,/income before bills/);
+ }finally{p.close();}
+});
+
+test('household Overview is read-only, routes to existing management tools, and clears on sign-out', {skip}, async()=>{
+ const p=await page();
+ try{
+  const {$,change}=p,select=view=>document.querySelector('[data-money-view-button="'+view+'"]').click();
+  assert.equal($('app').dataset.moneyView,'overview');
+  assert.equal($('householdOverview').hidden,false);
+  assert.match($('householdOverview').textContent,/Monthly income/);
+  assert.match($('householdOverview').textContent,/Spending allowances/);
+  const revision=p.revision,original=JSON.stringify(p.model);
+  change($('budgetMonth'),'2027-02');
+  assert.match($('householdOverview').textContent,/February 2027/);
+  const buttons=()=>[...$('householdOverview').querySelectorAll('button')];
+  buttons().find(b=>b.textContent==='Edit budgets').click();
+  assert.equal($('app').dataset.moneyView,'month');assert.equal($('spendingSection').open,true);
+  select('overview');buttons().find(b=>b.textContent==='Manage income').click();
+  assert.equal($('incomeSection').open,true);select('overview');
+  $('quickPurchase').click();
+  assert.equal($('transactionDialog').open,true);$('clearMatch').click();
+  assert.equal(p.revision,revision);assert.equal(JSON.stringify(p.model),original);
+  $('debtPrivacy').click();assert.equal($('app').dataset.debtHidden,'true');
+  assert.ok($('householdOverview').querySelector('[data-debt-private]'));
+  p.expire();window.dispatchEvent(new window.CustomEvent('olipoly-auth-changed',{detail:{user:null}}));assert.equal($('householdOverview').textContent,'');
  }finally{p.close();}
 });

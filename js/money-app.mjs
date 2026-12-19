@@ -1,4 +1,5 @@
 import {findExpectedOccurrence,rescheduleExpectation} from './money-actions.mjs';
+import {setupHouseholdOverview} from './money-household-overview-ui.mjs';
 import {setupWorkspace} from './money-workspace.mjs';
 import {setupDaily} from './money-daily-ui.mjs';
 import {setupReceipts} from './money-receipt-ui.mjs';
@@ -31,7 +32,7 @@ let model=null,revision=null,userId=null,busy=false,generation=0,undoState=null;
 const pageWindow=window;let entryPreviewTimer=null,rescheduleKey=null;
 function message(text,error=false){$('message').textContent=text;$('saveOutcome').textContent=text;$('saveOutcome').classList.toggle('low',error);}
 function node(tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;}
-function lock(){generation++;model=null;revision=null;userId=null;$('app').hidden=true;$('login').hidden=false;$('logout').hidden=true;for(const id of ['accounts','transactions','months','days','metrics','schedules','forecastNote'])$(id).replaceChildren();for(const f of document.forms)f.reset();resetSchedule(false);closeReschedule();dashboard.clear();workbench.clear();confidence.clear();savings.clear();recovery.clear();duplicateReview.clear();entry.clear();overview.clear();planner.clear();daily.clear();receipts.clear();workspace.clear();undoState=null;pageWindow.clearTimeout(entryPreviewTimer);clearPlanningCache();for(const select of $('oneTimeIncomeForm').querySelectorAll('select[name=account],select[name=from]'))select.replaceChildren();for(const preview of document.querySelectorAll('.section-preview'))preview.textContent='';for(const panel of document.querySelectorAll('#app details'))panel.open=false;}
+function lock(){generation++;model=null;revision=null;userId=null;$('app').hidden=true;$('login').hidden=false;$('logout').hidden=true;for(const id of ['accounts','transactions','months','days','metrics','schedules','forecastNote'])$(id).replaceChildren();for(const f of document.forms)f.reset();resetSchedule(false);closeReschedule();dashboard.clear();workbench.clear();confidence.clear();savings.clear();recovery.clear();duplicateReview.clear();entry.clear();overview.clear();planner.clear();daily.clear();household.clear();receipts.clear();workspace.clear();undoState=null;pageWindow.clearTimeout(entryPreviewTimer);clearPlanningCache();for(const select of $('oneTimeIncomeForm').querySelectorAll('select[name=account],select[name=from]'))select.replaceChildren();for(const preview of document.querySelectorAll('.section-preview'))preview.textContent='';for(const panel of document.querySelectorAll('#app details'))panel.open=false;}
 window.addEventListener('olipoly-auth-changed',e=>{if(userId && e.detail?.user?.id!==userId){lock();message('Signed out. Sign in to continue.');}});
 window.addEventListener('storage',e=>{if(['sb_token','sb_user','olipoly_auth_session_v1'].includes(e.key)){lock();message('Sign-in changed in another tab. Sign in again.');}});
 async function api(path,options={}) {
@@ -275,7 +276,7 @@ $('oneTimeIncomeForm').onsubmit=e=>{e.preventDefault();action(async()=>{
 });};
 setupSections();setupDebtPrivacy();
 const dashboard=setupDashboard({
- getModel:()=>model,today,record:match,action,message,savePlan:save,cancelRecord:()=>cancelEditor(false),onPreview:plan=>{duplicateReview.clear();renderForecast(plan);workbench.render(plan);incomeControls(plan);confidence.render(plan);savings.render(plan);entry.render(plan);overview.render(plan);planner.render(plan);workspace.render();daily.render(plan);resumeMonth();},
+ getModel:()=>model,today,record:match,action,message,savePlan:save,cancelRecord:()=>cancelEditor(false),onPreview:plan=>{duplicateReview.clear();renderForecast(plan);workbench.render(plan);incomeControls(plan);confidence.render(plan);savings.render(plan);entry.render(plan);overview.render(plan);planner.render(plan);workspace.render();daily.render(plan);household.render(plan);resumeMonth();},
  setStatus:async(id,status)=>{const next=structuredClone(dashboard.draft());next.transactions.find(t=>t.id===id).status=status;await save(next);}
 });
 const workbench=setupWorkbench({getDraft:()=>dashboard.draft(),updateDraft:fn=>dashboard.update(fn),today,message,action});
@@ -290,6 +291,7 @@ const recovery=setupRecovery({getModel:()=>model,getRevision:()=>revision,getOwn
 const workspace=setupWorkspace({getOwner:()=>userId});
 const receipts=setupReceipts({getDraft:()=>dashboard.draft(),today});
 const daily=setupDaily({getDraft:()=>dashboard.draft(),getOwner:()=>userId,updateDraft:fn=>dashboard.update(fn),today,message,action,save,record:match,reschedule:openReschedule,removeExpected:t=>dashboard.removeExpected(t),reconcile:id=>confidence.reconcileAccount(id),selectCredit:id=>workbench.selectCredit(id),workspace});
+const household=setupHouseholdOverview({getDraft:()=>dashboard.draft(),today,workspace,hasPreview:()=>dashboard.hasChanges()});
 const duplicateReview=setupDuplicateReview({getDraft:()=>dashboard.draft(),record:match,action,message});
 await new Promise(resolve=>{if(document.readyState==='complete')resolve();else window.addEventListener('load',resolve,{once:true});});
 await action(load);

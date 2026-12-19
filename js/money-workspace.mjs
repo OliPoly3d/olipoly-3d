@@ -1,16 +1,16 @@
 const $ = (id) => document.getElementById(id);
 export function setupWorkspace({ getOwner }) {
-  let current = 'today',
+  let current = 'overview',
     owner = null;
   const preference = () => {
     try {
-      return window.localStorage.getItem('money_view_' + getOwner()) || 'today';
+      return window.localStorage.getItem('money_view_' + getOwner()) || 'overview';
     } catch {
-      return 'today';
+      return 'overview';
     }
   };
   function select(view, { remember = true } = {}) {
-    if (!['today', 'month', 'plan'].includes(view)) view = 'today';
+    if (!['overview', 'today', 'month', 'plan'].includes(view)) view = 'overview';
     const changed = current !== view;
     current = view;
     $('app').dataset.moneyView = view;
@@ -46,8 +46,8 @@ export function setupWorkspace({ getOwner }) {
   }
   function clear() {
     owner = null;
-    current = 'today';
-    select('today', { remember: false });
+    current = 'overview';
+    select('overview', { remember: false });
   }
   return { render, clear, select, reveal, current: () => current };
 }
