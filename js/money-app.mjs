@@ -124,17 +124,19 @@ function cancelEditor(announce=true){
  pageWindow.clearTimeout(entryPreviewTimer);receipts.proposal(null);entry.sync();markTransactionPrivacy();entry.close();$('transactionEntry').open=false;if(editorReturnFocus?.isConnected)editorReturnFocus.focus();
  if(announce)message('Cancelled. No transaction was saved. Your plan preview is unchanged.');
 }
-function match(t){
+function match(t,{preserveDate=false}={}){
  duplicateReview.clear();editorReturnFocus=document.activeElement;
  const f=$('transactionForm');f.reset();
  for(const k of ['date','description','kind','category','scheduleKey','note','funding','expenseEntity','incomeType'])f.elements[k].value=t[k]||'';
+ const recordingEarly=t.status==='forecast'&&t.date>today()&&!preserveDate;
+ if(recordingEarly)f.elements.date.value=today();
  f.elements.editTransactionId.value=t.status==='forecast'?'':t.id;f.elements.status.value=t.status==='forecast'?'cleared':t.status;
  const outgoing=t.entries.find(e=>e.amount<0)||t.entries[0];
  f.elements.account.value=outgoing.account;f.elements.amount.value=((t.kind==='adjustment'?outgoing.amount:Math.abs(outgoing.amount))/100).toFixed(2);
  if(t.kind==='transfer')f.elements.to.value=t.entries.find(e=>e.account!==outgoing.account).account;
  savings.transactionChoices();f.elements.savingsBucket.value=bucketForEntry(dashboard.draft(),t)||'';
  entry.load(t);markTransactionPrivacy();f.elements.amount.focus();
- message(t.status==='forecast'?'Check the date, account and actual amount, then record.':'Edit the transaction and record the correction.');
+ message(t.status==='forecast'?'Check the actual date, account and amount, then record.'+(recordingEarly?' Expected '+t.date+'; actual date starts at today because you are recording it now.':''):'Edit the transaction and record the correction.');
 }
 function closeReschedule(){
  const d=$('rescheduleDialog');rescheduleKey=null;if(d.open&&d.close)d.close();else d.removeAttribute('open');

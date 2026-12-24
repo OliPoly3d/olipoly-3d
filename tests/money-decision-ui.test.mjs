@@ -1042,6 +1042,7 @@ test(
       const f = $('transactionForm');
       assert.equal(f.elements.scheduleKey.value, 'pay:2026-10-30');
       assert.equal(f.elements.kind.value, 'income');
+      assert.equal(f.elements.date.value, '2026-10-29');
       f.elements.amount.value = '1000.03';
       $('recordTransaction').click();
       await tick();
@@ -1049,8 +1050,9 @@ test(
       assert.equal(p.model.transactions.length, 1);
       assert.equal(p.model.transactions[0].entries[0].amount, 100003);
       assert.equal(p.model.transactions[0].scheduleKey, 'pay:2026-10-30');
-      assert.equal($('dailyUpcomingRows').querySelectorAll('.upcoming-row').length, 1);
-      assert.match($('dailyUpcomingRows').textContent, /Edit/);
+      assert.equal(p.model.transactions[0].date, '2026-10-29');
+      assert.equal($('dailyUpcomingRows').querySelectorAll('.upcoming-row').length, 0);
+      assert.equal(balances(p.model, '2026-10-29').cash, 1100003);
     } finally {
       p.close();
     }

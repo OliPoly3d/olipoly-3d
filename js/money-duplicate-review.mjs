@@ -24,7 +24,7 @@ export function setupDuplicateReview({getDraft,record,action,message}){
    const item=node('div','');item.className='notice';item.toggleAttribute('data-debt-private',privateEntry(t));
    item.append(node('strong',(expected?'Expected · ':'Recorded · ')+t.date+' · '+t.description),node('p',t.entries.map(e=>(getDraft().accounts.find(a=>a.id===e.account)?.name||'Account')+' '+money(e.amount)).join(' → ')),node('p',reason));
    const edit=node('button',expected?'Match this expected entry':'Review / edit recorded entry');edit.type='button';
-   edit.onclick=()=>{const proposed=pending?.candidate;clear();if(expected&&proposed)record({...t,date:proposed.date,description:proposed.description,entries:proposed.entries,note:proposed.note||t.note,status:'forecast'});else record(t);};
+   edit.onclick=()=>{const proposed=pending?.candidate;clear();if(expected&&proposed)record({...t,date:proposed.date,description:proposed.description,entries:proposed.entries,note:proposed.note||t.note,status:'forecast'},{preserveDate:true});else record(t);};
    item.append(edit);rows.append(item);
   }
   if(dialog.showModal)dialog.showModal();else dialog.setAttribute('open','');

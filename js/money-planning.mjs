@@ -112,3 +112,24 @@ export function expectedRows(model, month, entity, kind) {
     (kind==='income' ? incomingOwner(model,t)===entity : t.entries.some(e=>e.amount<=0)&&model.accounts.find(a=>a.id===t.entries[0].account)?.entity===entity))
     .map(t=>({...t,actual:t.actual||matched.get(t.scheduleKey)}));
 }
+
+// Actual dates and amounts replace estimates; future-dated actuals are entered,
+// but are not part of today's recorded subtotal or cash balance.
+export function expectedSummary(rows, month, asOf) {
+  const summary={planned:0,recorded:0,pending:0,futureDated:0,remaining:0,toRecord:0,total:0};
+  for(const row of rows){
+    if(row.date.startsWith(month)&&!row.skipped)summary.planned+=Math.abs(row.entries[0].amount);
+    if(row.actual){
+      if(!row.actual.date.startsWith(month))continue;
+      const amount=Math.abs(row.actual.entries[0].amount);
+      summary[row.actual.date<=asOf?'recorded':'futureDated']+=amount;
+      if(row.actual.date<=asOf&&row.actual.status==='pending')summary.pending+=amount;
+    }else if(row.date.startsWith(month)&&!row.skipped){
+      const amount=Math.abs(row.entries[0].amount);
+      summary.remaining+=amount;
+      if(amount)summary.toRecord++;
+    }
+  }
+  summary.total=summary.recorded+summary.futureDated+summary.remaining;
+  return summary;
+}

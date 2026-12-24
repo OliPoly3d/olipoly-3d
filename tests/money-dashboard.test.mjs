@@ -351,3 +351,25 @@ test('debt privacy keeps card purchase entry and duplicate review usable without
   document.getElementById('clearMatch').click();assert.equal(entry.open,false);assert.equal(document.getElementById('app').dataset.debtHidden,'true');
  }finally{env.restore();}
 });
+
+test('income summary shows actual totals and future-date warnings; early recording keeps the schedule match', {skip:!dependency},async()=>{
+ const env=await environment();let model=fixture(),revision=0;
+ model.schedules=[{id:'pay',name:'Paycheck',account:'cash',amount:20000,frequency:'monthly',day:30,anchor:'2026-10-30',end:'2026-10-30',oneTime:true}];
+ env.dom.window.HTMLElement.prototype.scrollIntoView=function(){};
+ env.dom.window.OliPolyAuth={SUPABASE_URL:'https://example.test',recover:async()=>({user:{id:'test-owner'}}),authHeaders:()=>({}),logout:()=>{}};
+ globalThis.fetch=async(url,options={})=>{let body;if(options.method==='PATCH'){const next=JSON.parse(options.body);model=next.body;revision=next.revision;body=[{body:model,revision}];}else body=url.includes('money_access')?[{user_id:'test-owner'}]:[{body:model,revision}];return {ok:true,json:async()=>body};};
+ try{
+  await import('../js/money-app.mjs?income-dates-summary-test');
+  document.querySelector('#incomeRows button').click();const f=document.getElementById('transactionForm');
+  assert.equal(f.elements.date.value,'2026-10-22');assert.equal(f.elements.scheduleKey.value,'pay:2026-10-30');
+  f.elements.amount.value='201.23';f.elements.date.value='2026-10-30';document.getElementById('recordTransaction').click();await tick();
+  assert.equal(revision,1);assert.equal(model.transactions.length,1);
+  const preview=()=>document.getElementById('incomeSectionPreview').textContent;
+  assert.match(preview(),/Deposits \$201.23/);assert.match(preview(),/Recorded \$0.00/);assert.match(preview(),/Future-dated \$201.23/);assert.match(preview(),/0 to record/);
+  assert.match(document.getElementById('incomeRows').textContent,/excluded from today’s balance/);
+  document.querySelector('#incomeRows button').click();assert.equal(f.elements.date.value,'2026-10-30');
+  f.elements.date.value='2026-10-22';document.getElementById('recordTransaction').click();await tick();
+  assert.equal(revision,2);assert.equal(model.transactions.length,1);assert.equal(model.transactions[0].scheduleKey,'pay:2026-10-30');
+  assert.match(preview(),/Recorded \$201.23/);assert.match(preview(),/Still expected \$0.00/);assert.doesNotMatch(preview(),/Future-dated/);
+ }finally{env.restore();}
+});
