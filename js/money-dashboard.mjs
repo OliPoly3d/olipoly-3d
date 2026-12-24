@@ -2,7 +2,7 @@ import {categoryAccent} from './money-home.mjs';
 import {focusCashAccount} from './money-focus.mjs';
 import {addDays,balanceUnknownAt,cents, date, forecastEnd,cashTimingLabel} from './money-engine.mjs';
 import {budgetMonth, seasonalMonth, monthBounds, shiftMonth, validateBudgets,budgetTimingLabel,categoryBudgetSummary} from './money-budget.mjs';
-import {monthProjection, expectedRows} from './money-planning.mjs';
+import {monthProjection, expectedRows,expectedSummary} from './money-planning.mjs';
 import {changeExpectation,removeActual} from './money-actions.mjs';
 import {sectionPreview,revealSection} from './money-sections.mjs';
 import {incomingOwner} from './money-income.mjs';
@@ -162,18 +162,18 @@ export function setupDashboard({getModel,today,savePlan,record,action,message,se
   $('balanceChart').append(svg,el('p','Opening '+money(values[0])+' → Month-end '+money(values.at(-1)),'help'));
  }
  function renderExpected(model,month,entity,kind,id,totalId){
-  $(id).replaceChildren();let expected=0,actual=0,toRecord=0;
-  for(const t of expectedRows(model,month,entity,kind)){
+  $(id).replaceChildren();const rows=expectedRows(model,month,entity,kind),asOf=today(),summary=expectedSummary(rows,month,asOf);
+  for(const t of rows){
    const row=el('tr'),entry=t.entries[0],label=t.description;row.toggleAttribute('data-debt-private',t.entries.some(e=>model.accounts.find(a=>a.id===e.account)?.type!=='cash'));
    const name=el('div');name.append(el('strong',label));if(t.estimated)name.append(el('small','Estimate · adjust as needed'));if(t.funding==='distribution')name.append(el('small','Owner payout · business to household'));cell(row,name,kind==='income'?'Income':'Bill');
    const when=el('input');when.type='date';when.value=t.date;when.setAttribute('aria-label','Date for '+label);cell(row,when,'Date');
    const account=accountSelect(model,entry.account,'Account for '+label,t.funding==='distribution',t.funding==='distribution'?'business':undefined),accountBox=el('div');accountBox.append(account);let destination=null;if(t.kind==='transfer'){destination=accountSelect(model,t.entries[1].account,'Destination for '+label,t.funding==='distribution',t.funding==='distribution'?'household':undefined);accountBox.append(el('small','To'),destination);}cell(row,accountBox,'Account');
    const amount=amountInput(Math.abs(entry.amount),'Expected '+label);amount.min='0';cell(row,amount,'Expected');
-   const text=t.actual?money(Math.abs(t.actual.entries[0].amount))+' · '+t.actual.status+' · '+t.actual.date:t.skipped?'Skipped this time':'—';cell(row,text,'Actual');
+   const text=t.actual?money(Math.abs(t.actual.entries[0].amount))+' · '+t.actual.status+' · '+t.actual.date:t.skipped?'Skipped this time':'—',actualCell=cell(row,text,'Actual');
+   if(t.actual?.date>asOf)actualCell.append(el('small','Future-dated: excluded from today’s balance. Edit actual date if already received or paid.'));
    const button=el('button',t.actual?'Edit actual':t.skipped?'Put back in budget':'Record');const actions=el('div',undefined,'row-actions');actions.append(button);const remove=el('button','Remove');remove.onclick=()=>removePrompt(t);actions.append(remove);cell(row,actions,'');
-   if(t.actual){when.disabled=true;account.disabled=true;amount.disabled=true;if(destination)destination.disabled=true;if(t.actual.date.startsWith(month)&&t.actual.date<=today())actual+=Math.abs(t.actual.entries[0].amount);}
+   if(t.actual){when.disabled=true;account.disabled=true;amount.disabled=true;if(destination)destination.disabled=true;}
    if(t.skipped){when.disabled=true;account.disabled=true;amount.disabled=true;if(destination)destination.disabled=true;}
-   if(t.date.startsWith(month)&&!t.skipped){expected+=Math.abs(entry.amount);if(!t.actual&&entry.amount!==0)toRecord++;}
    button.onclick=()=>t.skipped?action(()=>savePlan(changeExpectation(getDraft(),t.scheduleKey,'restore'))):record(t.actual||t);button.disabled=!t.actual&&!t.skipped&&entry.amount===0;button.dataset.disabled=String(button.disabled);
    const change=()=>run(()=>{
     const n=cents(amount.value);if(n<0)throw Error('Use a positive expected amount.');date(when.value);if(when.value<model.start)throw Error('Date is before your opening balance.');
@@ -186,9 +186,9 @@ export function setupDashboard({getModel,today,savePlan,record,action,message,se
    for(const input of [when,account,amount,destination].filter(Boolean))input.onchange=change;
    $(id).append(row);
   }
-  sectionPreview(kind==='income'?'incomeSection':'billsSection',(kind==='income'?'Deposits ':'Planned ')+money(expected)+' · Recorded '+money(actual)+' · '+toRecord+' to record');
+  sectionPreview(kind==='income'?'incomeSection':'billsSection',(kind==='income'?'Deposits ':'Planned ')+money(summary.total)+' · Recorded '+money(summary.recorded)+(summary.pending?' (includes '+money(summary.pending)+' pending)':'')+(summary.futureDated?' · Future-dated '+money(summary.futureDated)+' (excluded today)':'')+' · Still expected '+money(summary.remaining)+' · '+summary.toRecord+' to record');
   if(!$(id).children.length){const row=el('tr');cell(row,'No expected entries for this month.').colSpan=6;$(id).append(row);}
-  $(totalId).replaceChildren();const total=el('tr');cell(total,'Total').colSpan=3;cell(total,money(expected));cell(total,money(actual));cell(total,'');$(totalId).append(total);
+  $(totalId).replaceChildren();const total=el('tr');cell(total,'Total · original estimates / recorded through '+asOf).colSpan=3;cell(total,money(summary.planned));cell(total,money(summary.recorded));cell(total,'');$(totalId).append(total);
  }
  function renderSpendingSummary(result,month){
   const target=$('categorySpendingSummary'),summary=categoryBudgetSummary(result.buckets,result.outside),total=summary.all;target.replaceChildren();

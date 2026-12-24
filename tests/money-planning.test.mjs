@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {validate,occurrences} from '../js/money-engine.mjs';
 import {seasonalMonth} from '../js/money-budget.mjs';
-import {monthProjection,expectedRows,planningForecast} from '../js/money-planning.mjs';
+import {monthProjection,expectedRows,expectedSummary,planningForecast} from '../js/money-planning.mjs';
 function plan(){return {version:1,start:'2026-10-01',accounts:[{id:'cash',name:'Cash',type:'cash',entity:'household',opening:100000,reserve:0},{id:'card',name:'Card',type:'card',entity:'household',opening:-1000,reserve:0}],transactions:[],schedules:[],budgets:[{id:'food',name:'Grocery',entity:'household',account:'cash',monthly:{'2026-10':20000,'2026-11':20000}}],planning:{cardPayoffs:[{card:'card',from:'cash'}]}};}
 const expense=(account,amount)=>({id:'purchase',kind:'expense',date:'2026-10-12',description:'Market',category:'Grocery',status:'pending',entries:[{account,amount:-amount}]});
 test('target changes affect month-end dollar for dollar and carry into the following month',()=>{
@@ -67,4 +67,36 @@ test('missing future budgets mark that month and all subsequent projections inco
  assert.deepEqual(planningForecast(p,'2027-01-31').issues,[]);
  delete p.budgets[0].account;
  assert.equal(planningForecast(p,'2027-01-31').incompleteFrom.household,'2026-10');
+});
+
+// Monthly income must reconcile actual cents, early/late dates and pending deposits.
+test('expected summary replaces estimates with actuals and discloses future and pending entries',()=>{
+ const p=plan();p.schedules=[{id:'pay',name:'Pay',account:'cash',amount:10000,anchor:'2026-10-02',frequency:'biweekly'}];
+ p.transactions=[
+  {id:'first',scheduleKey:'pay:2026-10-02',kind:'income',description:'First pay',date:'2026-10-02',status:'cleared',entries:[{account:'cash',amount:10005}]},
+  {id:'second',scheduleKey:'pay:2026-10-16',kind:'income',description:'Second pay',date:'2026-10-22',status:'pending',entries:[{account:'cash',amount:10010}]},
+  {id:'third',scheduleKey:'pay:2026-10-30',kind:'income',description:'Third pay',date:'2026-10-30',status:'cleared',entries:[{account:'cash',amount:10015}]},
+ ];
+ const before=JSON.stringify(p),rows=expectedRows(p,'2026-10','household','income');
+ assert.deepEqual(expectedSummary(rows,'2026-10','2026-10-22'),{planned:30000,recorded:20015,pending:10010,futureDated:10015,remaining:0,toRecord:0,total:30030});
+ assert.equal(JSON.stringify(p),before);
+ p.transactions[2].date='2026-10-22';
+ const summary=expectedSummary(expectedRows(p,'2026-10','household','income'),'2026-10','2026-10-22');
+ assert.equal(summary.recorded,30030);assert.equal(summary.futureDated,0);assert.equal(summary.total,30030);
+});
+test('expected summary attributes moved actuals to their actual month without repeating the expectation',()=>{
+ const p=plan();p.schedules=[{id:'pay',name:'Pay',account:'cash',amount:10000,anchor:'2026-10-30',end:'2026-10-30',frequency:'monthly',day:30,oneTime:true}];
+ p.transactions=[{id:'actual',scheduleKey:'pay:2026-10-30',kind:'income',description:'Late pay',date:'2026-11-02',status:'cleared',entries:[{account:'cash',amount:10005}]}];
+ assert.equal(expectedSummary(expectedRows(p,'2026-10','household','income'),'2026-10','2026-11-03').total,0);
+ assert.equal(expectedSummary(expectedRows(p,'2026-11','household','income'),'2026-11','2026-11-03').total,10005);
+ p.schedules=[];
+ assert.equal(expectedSummary(expectedRows(p,'2026-11','household','income'),'2026-11','2026-11-03').recorded,10005);
+});
+test('expected summary excludes skipped amounts and counts remaining expectations once',()=>{
+ const p=plan();p.schedules=[{id:'pay',name:'Pay',account:'cash',amount:10000,anchor:'2026-10-02',frequency:'biweekly',skipped:['2026-10-02']}];
+ let summary=expectedSummary(expectedRows(p,'2026-10','household','income'),'2026-10','2026-10-22');
+ assert.equal(summary.remaining,20000);assert.equal(summary.toRecord,2);assert.equal(summary.total,20000);
+ p.transactions=[{id:'actual',scheduleKey:'pay:2026-10-02',kind:'income',description:'Previously received',date:'2026-10-02',status:'cleared',entries:[{account:'cash',amount:10005}]}];
+ summary=expectedSummary(expectedRows(p,'2026-10','household','income'),'2026-10','2026-10-22');
+ assert.equal(summary.total,30005);assert.equal(summary.recorded,10005);assert.equal(summary.toRecord,2);
 });
